@@ -43,8 +43,8 @@ def test_one_time_demo_code_and_paid_revocation() -> None:
     demo_code = create_demo.json()["code"]
     assert demo_code.startswith("DEMO-")
 
-    # 2. >10 PDFs rejected on demo code (and does NOT mark it used yet)
-    eleven_files = [("files", (f"f_{i}.pdf", b"%PDF-dummy", "application/pdf")) for i in range(11)]
+    # 2. >10 distinct PDFs rejected on demo code (and does NOT mark it used yet)
+    eleven_files = [("files", (f"f_{i}.pdf", f"%PDF-dummy-{i}".encode(), "application/pdf")) for i in range(11)]
     cap_res = client.post("/api/extract", data={"passcode": demo_code}, files=eleven_files)
     assert cap_res.status_code == 400
     assert "Demo limit is 10 PDFs total" in cap_res.json()["detail"]
@@ -115,12 +115,17 @@ def test_demo_endpoint_and_sample_pdf_extraction() -> None:
     sample_path = Path("sample_india_gst_invoice.pdf")
     assert sample_path.exists()
     with sample_path.open("rb") as f:
+        pdf_bytes = f.read()
         upload_res = client.post(
             "/api/extract",
             data={"passcode": "TESTPRO"},
-            files=[("files", ("sample_india_gst_invoice.pdf", f.read(), "application/pdf"))],
+            files=[
+                ("files", ("sample_india_gst_invoice.pdf", pdf_bytes, "application/pdf")),
+                ("files", ("sample_copy.pdf", pdf_bytes, "application/pdf")),
+            ],
         )
     assert upload_res.status_code == 200
+    assert len(upload_res.json()["documents"]) == 1  # duplicate PDF deduplicated
     assert upload_res.json()["documents"][0]["validation_status"] == "Verified"
     access_store.delete_code("TESTPRO")
 

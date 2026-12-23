@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 import io
 import re
 import time
@@ -689,6 +690,7 @@ def reconcile_and_score(doc: ExtractedDocument) -> ExtractedDocument:
 
 def extract_single_file(filename: str, content: bytes) -> ExtractedDocument:
     """Extract a single PDF or scanned image file in memory."""
+    file_hash = hashlib.sha256(content).hexdigest()
     lower = filename.lower()
     if lower.endswith(".pdf"):
         full_text_parts: list[str] = []
@@ -770,9 +772,18 @@ def extract_single_file(filename: str, content: bytes) -> ExtractedDocument:
 
 
 def extract_batch(files: list[tuple[str, bytes]]) -> BatchExtractionResponse:
-    """Process one or more uploaded Indian GST documents in RAM."""
+    """Process unique uploaded Indian GST documents in RAM (deduplicating identical files)."""
     start = time.perf_counter()
-    docs = [extract_single_file(fname, data) for fname, data in files]
+    seen_hashes: set[str] = set()
+    docs: list[ExtractedDocument] = []
+    for fname, data in files:
+        fhash = hashlib.sha256(data).hexdigest()
+        if fhash in seen_hashes:
+            continue
+        seen_hashes.add(fhash)
+        doc = extract_single_file(fname, data)
+        doc.file_hash = fhash
+        docs.append(doc)
     elapsed_ms = max(1, int((time.perf_counter() - start) * 1000))
     return BatchExtractionResponse(
         documents=docs,

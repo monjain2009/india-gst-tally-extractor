@@ -33,6 +33,7 @@ class AgentTraceStep(BaseModel):
 class ExtractedDocument(BaseModel):
     id: str
     source_filename: str
+    file_hash: str = ""
     document_type: DocumentType = "Tax Invoice"
     supplier_name: str = ""
     supplier_gstin: str = ""

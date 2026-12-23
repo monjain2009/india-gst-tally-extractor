@@ -440,12 +440,39 @@
           showBanner(data.detail || "Extraction failed", res.status === 403 || res.status === 400 ? "upgrade" : "error");
           return;
         }
-        extractedDocs = [...extractedDocs, ...data.documents];
-        data.documents.forEach((d) => {
+        const existingHashes = new Set(extractedDocs.map((d) => d.file_hash).filter(Boolean));
+        const existingInvKeys = new Set(
+          extractedDocs
+            .filter((d) => d.supplier_gstin && d.invoice_number)
+            .map((d) => `${d.supplier_gstin}|${d.invoice_number}`)
+        );
+
+        const added = [];
+        let skippedCount = 0;
+        for (const d of data.documents) {
+          const invKey = d.supplier_gstin && d.invoice_number ? `${d.supplier_gstin}|${d.invoice_number}` : "";
+          if ((d.file_hash && existingHashes.has(d.file_hash)) || (invKey && existingInvKeys.has(invKey))) {
+            skippedCount += 1;
+            continue;
+          }
+          if (d.file_hash) existingHashes.add(d.file_hash);
+          if (invKey) existingInvKeys.add(invKey);
+          added.push(d);
+        }
+
+        extractedDocs = [...extractedDocs, ...added];
+        added.forEach((d) => {
           if (d.validation_status !== "Verified") expandedDocIds.add(d.id);
         });
         renderAll();
-        showBanner(`Extracted ${data.documents.length} document(s) in ${data.processing_ms} ms.`, "success");
+
+        if (added.length === 0 && skippedCount > 0) {
+          showBanner(`Skipped ${skippedCount} duplicate PDF(s) — already in the table.`, "info");
+        } else if (skippedCount > 0) {
+          showBanner(`Extracted ${added.length} new document(s) in ${data.processing_ms} ms. Skipped ${skippedCount} duplicate(s).`, "success");
+        } else {
+          showBanner(`Extracted ${added.length} document(s) in ${data.processing_ms} ms.`, "success");
+        }
       } catch (err) {
         showBanner(err.message, "error");
       }

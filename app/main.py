@@ -94,9 +94,10 @@ async def extract_documents(
     if not files:
         raise HTTPException(status_code=400, detail="No files uploaded.")
 
-    access_store.validate_and_consume(passcode, len(files))
+    import hashlib
 
     in_memory_files: list[tuple[str, bytes]] = []
+    seen_hashes: set[str] = set()
     for upload in files:
         filename = upload.filename or "invoice.pdf"
         ext = Path(filename).suffix.lower()
@@ -111,8 +112,13 @@ async def extract_documents(
                 status_code=400,
                 detail=f"Uploaded file '{filename}' is empty.",
             )
+        fhash = hashlib.sha256(content).hexdigest()
+        if fhash in seen_hashes:
+            continue
+        seen_hashes.add(fhash)
         in_memory_files.append((filename, content))
 
+    access_store.validate_and_consume(passcode, len(in_memory_files))
     return extract_batch(in_memory_files)
 
 
