@@ -43,10 +43,19 @@
         </div>
       </div>
 
-      <!-- Privacy Badge -->
-      <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold">
-        <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
-        Privacy-First / Zero Data Retention · 100% Local RAM Processing
+      <!-- Privacy Badge + Admin Button -->
+      <div class="flex items-center gap-2.5">
+        <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold">
+          <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+          Privacy-First / Zero Data Retention · 100% Local RAM Processing
+        </div>
+        <button
+          type="button"
+          onclick="openAdminModal()"
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold shadow-xs transition cursor-pointer"
+        >
+          Admin
+        </button>
       </div>
     </div>
   </header>

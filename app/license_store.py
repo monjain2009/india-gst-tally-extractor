@@ -204,13 +204,19 @@ class AccessCodeStore:
 
             if plan == "demo":
                 limit = max_pdfs or 10
-                if num_files < 1 or num_files > limit:
+                remaining = limit - pdfs_used
+                if num_files < 1:
                     raise HTTPException(
                         status_code=status.HTTP_400_BAD_REQUEST,
-                        detail=f"Demo limit is {limit} PDFs at a time. Upgrade for higher batch limits.",
+                        detail="Please attach at least 1 PDF.",
+                    )
+                if num_files > remaining:
+                    raise HTTPException(
+                        status_code=status.HTTP_400_BAD_REQUEST,
+                        detail=f"Demo limit is {limit} PDFs total ({remaining} remaining). Upgrade for higher batch limits.",
                     )
                 new_used = pdfs_used + num_files
-                new_status = "used"  # One-time demo code cannot be reused after evaluation
+                new_status = "used" if new_used >= limit else "active"
             else:
                 if max_pdfs is not None and (pdfs_used + num_files) > max_pdfs:
                     raise HTTPException(
