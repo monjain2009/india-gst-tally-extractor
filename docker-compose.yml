@@ -1,0 +1,39 @@
+version: "3.8"
+
+services:
+  gst-extractor:
+    build: .
+    container_name: india_gst_extractor
+    restart: always
+    environment:
+      - SECURE_COOKIE=true
+      - DEMO_CLIENT_EMAIL=demo@ca-firm.local
+      - DEMO_CLIENT_PASSWORD=IndiaGST@2026
+      - DEMO_CLIENT_NAME=Demo CA Firm (HTTPS)
+      - SESSION_TTL_MINUTES=15
+    networks:
+      - gst-network
+
+  caddy:
+    image: caddy:2-alpine
+    container_name: caddy_ssl_proxy
+    restart: always
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - gst-extractor
+    networks:
+      - gst-network
+
+networks:
+  gst-network:
+    driver: bridge
+
+volumes:
+  caddy_data:
+  caddy_config:

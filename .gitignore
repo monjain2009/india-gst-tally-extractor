@@ -1,0 +1,25 @@
+# Python / Virtual Environment
+.venv/
+venv/
+ENV/
+env/
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Pytest / Cache
+.pytest_cache/
+.coverage
+htmlcov/
+
+# IDE / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Presentation slides / temp outputs (if not part of core app)
+slide_images/
+*.pptx
+convert_pptx_to_images.py
+create_presentation.py

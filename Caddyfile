@@ -1,0 +1,4 @@
+# Replace with your client's domain or subdomain (e.g. gst.yourcafirm.com or clientA.yourdomain.com)
+gst.yourdomain.com {
+    reverse_proxy gst-extractor:8000
+}
