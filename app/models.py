@@ -71,6 +71,20 @@ class BatchExtractionResponse(BaseModel):
     documents: list[ExtractedDocument]
     processing_ms: int
     privacy_mode: str = "zero-retention-local"
+    pdfs_processed: int = 0
+    pdfs_remaining: int = 10
+    quota_limit: int = 10
+    quota_exceeded: bool = False
+
+
+class QuotaStatusResponse(BaseModel):
+    client_ip_or_session: str
+    pdfs_processed: int
+    pdfs_remaining: int
+    quota_limit: int = 10
+    quota_exceeded: bool
+    contact_sales_url: str = "mailto:sales@yourcafirm.in?subject=MicroSaaS%20GST%20Extractor%20Upgrade"
+
 
 
 class ExportRequest(BaseModel):

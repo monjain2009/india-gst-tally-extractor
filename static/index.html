@@ -25,447 +25,312 @@
 </head>
 <body class="bg-slate-50 text-slate-900 antialiased min-h-screen flex flex-col">
 
-  <!-- Client Login / Register Overlay -->
-  <div id="authScreen" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-slate-900 via-slate-800 to-indigo-950">
-    <div class="w-full max-w-md bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden">
-      <div class="px-6 pt-6 pb-4 bg-slate-50 border-b border-slate-200">
-        <div class="flex items-center gap-3 mb-2">
-          <div class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center font-bold text-lg shadow-sm">
-            ₹
-          </div>
-          <div>
-            <h1 class="text-lg font-bold text-slate-900 leading-tight">India GST Invoice &amp; Tally Extractor</h1>
-            <p class="text-xs text-slate-500">Client-isolated · Auto-delete RAM · Zoho Books &amp; Tally XML</p>
-          </div>
+  <!-- Top Navigation / Header -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+    <div class="max-w-[1480px] mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-sm font-bold text-lg">
+          ₹
         </div>
-        <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] font-semibold mt-1">
-          <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
-          Privacy-First / Zero Data Retention
+        <div>
+          <div class="flex items-center gap-2.5">
+            <h1 class="text-lg sm:text-xl font-bold tracking-tight text-slate-900">India GST Invoice &amp; Tally Extractor</h1>
+            <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium bg-indigo-50 text-indigo-700 border border-indigo-200">
+              GST &amp; e-Invoice v1.2
+            </span>
+          </div>
+          <p class="text-xs text-slate-500">Automated B2B GST PDF &amp; bill parsing, GSTIN/tax-split audit &amp; TallyPrime / Zoho Books export</p>
         </div>
       </div>
 
-      <div class="p-6 space-y-4">
-        <!-- Auth Tabs -->
-        <div class="grid grid-cols-2 bg-slate-100 rounded-xl p-1 text-xs font-semibold">
-          <button id="tabLogin" type="button" onclick="setAuthMode('login')" class="py-2 rounded-lg bg-white text-slate-900 shadow-xs cursor-pointer">
-            Client Login
-          </button>
-          <button id="tabRegister" type="button" onclick="setAuthMode('register')" class="py-2 rounded-lg text-slate-500 hover:text-slate-700 cursor-pointer">
-            Create Account
-          </button>
-        </div>
-
-        <div id="authError" class="hidden rounded-lg bg-red-50 border border-red-200 px-3 py-2 text-xs text-red-800 font-medium"></div>
-
-        <form id="authForm" onsubmit="submitAuth(event)" class="space-y-3.5">
-          <div id="clientNameGroup" class="hidden">
-            <label class="block text-xs font-medium text-slate-700 mb-1">Firm / Company Name</label>
-            <input id="authClientName" type="text" placeholder="e.g., Mehta & Associates CA"
-              class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-          </div>
-
-          <div>
-            <label class="block text-xs font-medium text-slate-700 mb-1">Client Email</label>
-            <input id="authEmail" type="email" required placeholder="demo@ca-firm.local"
-              class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-          </div>
-
-          <div>
-            <label class="block text-xs font-medium text-slate-700 mb-1">Password</label>
-            <input id="authPassword" type="password" required minlength="8" placeholder="••••••••"
-              class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-          </div>
-
-          <div>
-            <label class="block text-xs font-medium text-slate-700 mb-1">Auto-Delete Session Timer (RAM Security)</label>
-            <select id="authTtl"
-              class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
-              <option value="5">5 minutes (Strict CA Mode)</option>
-              <option value="15" selected>15 minutes (Recommended)</option>
-              <option value="30">30 minutes</option>
-              <option value="60">60 minutes</option>
-            </select>
-          </div>
-
-          <button id="authSubmitBtn" type="submit"
-            class="w-full py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm transition cursor-pointer">
-            Sign In Securely
-          </button>
-        </form>
-
-        <div class="pt-3 border-t border-slate-200 flex items-center justify-between text-xs text-slate-500">
-          <span>Testing locally?</span>
-          <button type="button" onclick="fillDemoCreds()" class="text-indigo-600 hover:text-indigo-800 font-semibold underline cursor-pointer">
-            Fill Demo Login
-          </button>
-        </div>
-        <p class="text-[11px] text-slate-400 text-center leading-relaxed">
-          Passwords are salted &amp; hashed with PBKDF2-SHA256. All uploaded invoices &amp; Zoho tokens exist strictly in RAM and auto-delete on logout or timer expiry.
-        </p>
+      <!-- Privacy Badge -->
+      <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold">
+        <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+        Privacy-First / Zero Data Retention · 100% Local RAM Processing
       </div>
     </div>
-  </div>
+  </header>
 
-  <!-- Main Authenticated App Shell -->
-  <div id="appShell" class="hidden min-h-screen flex flex-col">
+  <main class="flex-1 max-w-[1480px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
 
-    <!-- Top Navigation / Header -->
-    <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
-      <div class="max-w-[1480px] mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-wrap items-center justify-between gap-3">
-        <div class="flex items-center gap-3">
-          <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-sm font-bold text-lg">
-            ₹
+    <!-- Upload + Demo Section -->
+    <section class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+      <!-- Drag & Drop Upload Zone with Access Code -->
+      <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 shadow-xs p-5 space-y-4">
+        
+        <!-- Access Code Bar -->
+        <div class="flex flex-wrap items-center justify-between gap-3 p-3 bg-slate-50 rounded-xl border border-slate-200">
+          <div class="flex items-center gap-2">
+            <svg class="w-4 h-4 text-indigo-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+            </svg>
+            <label for="passcodeInput" class="text-xs font-bold text-slate-800 uppercase tracking-wider">Access Code</label>
           </div>
-          <div>
-            <div class="flex items-center gap-2">
-              <h1 class="text-base sm:text-lg font-bold tracking-tight text-slate-900">India GST Invoice &amp; Tally Extractor</h1>
-              <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium bg-indigo-50 text-indigo-700 border border-indigo-200">
-                v1.1 Secure
-              </span>
-            </div>
-            <p class="text-[11px] text-slate-500">GSTIN &amp; tax-split audit · TallyPrime XML · Zoho Books India API</p>
+          <div class="flex-1 max-w-xs">
+            <input
+              id="passcodeInput"
+              type="text"
+              value="DEMO123"
+              placeholder="Enter Access Code (e.g. DEMO123)"
+              class="w-full px-3 py-1.5 rounded-lg border border-slate-300 font-mono uppercase text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500 bg-white"
+            />
           </div>
+          <span class="text-[11px] text-slate-500">Demo code: <code class="font-mono bg-slate-200 px-1.5 py-0.5 rounded text-slate-800">DEMO123</code> (Max 10 PDFs/batch)</span>
         </div>
 
-        <!-- Right Security Controls -->
-        <div class="flex flex-wrap items-center gap-2">
-          <!-- Privacy-First Badge + Popover -->
-          <div class="relative">
-            <button
-              id="privacyBadgeBtn"
-              type="button"
-              onclick="togglePopover('privacyPopover')"
-              class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 text-xs font-semibold transition cursor-pointer"
-              title="Zero-Retention Security Architecture"
-            >
-              <span class="relative flex h-2 w-2">
-                <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                <span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-600"></span>
-              </span>
-              <span>Privacy-First / Zero Data Retention</span>
-            </button>
-            <div id="privacyPopover" class="hidden absolute right-0 top-10 w-80 bg-white rounded-xl shadow-xl border border-slate-200 p-4 z-50 text-xs text-slate-600">
-              <div class="flex items-center justify-between mb-2">
-                <span class="font-bold text-slate-900 text-sm">Zero-Retention Security</span>
-                <button onclick="togglePopover('privacyPopover')" class="text-slate-400 hover:text-slate-600 font-bold">&times;</button>
-              </div>
-              <ul class="space-y-1.5 list-disc pl-4">
-                <li><strong>Client-Isolated RAM:</strong> Each login gets an isolated in-memory workspace with HttpOnly session cookies.</li>
-                <li><strong>Auto-Delete Sweeper:</strong> Background task purges expired sessions &amp; Zoho tokens automatically.</li>
-                <li><strong>Zero Disk Writes:</strong> PDFs, extracted GST data, and API tokens are never saved to disk.</li>
-              </ul>
-            </div>
-          </div>
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-semibold text-slate-800">Upload Indian B2B GST Invoices / Purchase Bills</h2>
+          <span class="text-xs text-slate-400">PDF, PNG, JPG, WEBP · Single or Batch</span>
+        </div>
 
-          <!-- Auto-Delete Countdown + Settings Popover -->
-          <div class="relative">
-            <button
-              id="ttlBtn"
-              type="button"
-              onclick="togglePopover('ttlPopover')"
-              class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-800 text-xs font-semibold tabular-nums cursor-pointer"
-              title="Configure Auto-Delete Security"
-            >
-              <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-              </svg>
-              <span>Auto-Delete: <strong id="ttlCountdown">--:--</strong></span>
-            </button>
-            <div id="ttlPopover" class="hidden absolute right-0 top-10 w-72 bg-white rounded-xl shadow-xl border border-slate-200 p-4 z-50 text-xs space-y-3">
-              <div class="flex items-center justify-between">
-                <span class="font-bold text-slate-900">Auto-Delete Settings</span>
-                <button onclick="togglePopover('ttlPopover')" class="text-slate-400 hover:text-slate-600 font-bold">&times;</button>
-              </div>
-              <div>
-                <label class="block text-slate-600 mb-1">Extend / Set RAM Timer</label>
-                <select id="ttlSelect" onchange="updateSessionSettings()" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs">
-                  <option value="5">5 minutes</option>
-                  <option value="15">15 minutes</option>
-                  <option value="30">30 minutes</option>
-                  <option value="60">60 minutes</option>
-                </select>
-              </div>
-              <label class="flex items-start gap-2 cursor-pointer">
-                <input id="autoDeleteExportToggle" type="checkbox" onchange="updateSessionSettings()" class="mt-0.5 rounded border-slate-300 text-indigo-600" />
-                <span class="text-slate-700 leading-snug">Auto-delete invoices from RAM right after Excel / CSV / XML export or Zoho push</span>
-              </label>
-            </div>
+        <label
+          id="dropZone"
+          for="fileInput"
+          class="flex flex-col items-center justify-center border-2 border-dashed border-slate-300 hover:border-indigo-500 hover:bg-indigo-50/40 rounded-xl p-7 text-center cursor-pointer transition"
+        >
+          <div class="w-12 h-12 rounded-full bg-indigo-50 text-indigo-600 flex items-center justify-center mb-3">
+            <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+            </svg>
           </div>
+          <p class="text-sm font-medium text-slate-700">
+            Drag &amp; drop supplier GST PDFs or scanned bills here, or <span class="text-indigo-600 underline">browse files</span>
+          </p>
+          <p class="text-xs text-slate-400 mt-1">
+            Extracts GSTINs, Place of Supply, CGST/SGST/IGST split, e-Invoice IRN/Ack No., and HSN line items
+          </p>
+          <input
+            id="fileInput"
+            type="file"
+            multiple
+            accept=".pdf,.png,.jpg,.jpeg,.webp,.tiff,.bmp"
+            class="hidden"
+          />
+        </label>
+      </div>
 
-          <!-- Immediate Wipe Button -->
-          <button type="button" onclick="wipeNow()"
-            class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-red-50 hover:bg-red-100 border border-red-200 text-red-700 text-xs font-semibold cursor-pointer"
-            title="Immediately erase all uploaded invoices from server RAM">
-            Wipe Now
+      <!-- 1-Click Demo & Quick Actions -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-xs p-5 flex flex-col justify-between">
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <h2 class="text-sm font-semibold text-slate-800">1-Click CA / SME Demo</h2>
+            <span class="px-2 py-0.5 rounded-full text-[11px] font-medium bg-amber-50 text-amber-700 border border-amber-200">No file needed</span>
+          </div>
+          <p class="text-xs text-slate-500 leading-relaxed mb-4">
+            Load realistic Maharashtra (Intra-State CGST+SGST with e-Invoice IRN) and Gujarat (Inter-State IGST) B2B GST invoices to test validation and Tally exports instantly.
+          </p>
+        </div>
+
+        <div class="space-y-2.5">
+          <button
+            id="demoBtn"
+            type="button"
+            onclick="loadDemoSample()"
+            class="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-xs transition cursor-pointer"
+          >
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+            </svg>
+            Demo Sample
           </button>
 
-          <!-- User & Logout -->
-          <div class="flex items-center gap-2 pl-2 border-l border-slate-200">
-            <div class="hidden xl:block text-right leading-tight">
-              <div id="userClientName" class="text-xs font-semibold text-slate-800"></div>
-              <div id="userEmail" class="text-[10px] text-slate-500"></div>
-            </div>
-            <button type="button" onclick="logoutClient()"
-              class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-xs font-semibold cursor-pointer">
-              Logout
-            </button>
+          <div class="flex items-center justify-between gap-2 text-xs">
+            <a href="/api/demo-pdf/mh" class="flex-1 text-center py-1.5 px-2 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-600 font-medium transition">
+              Download MH PDF
+            </a>
+            <a href="/api/demo-pdf/gj" class="flex-1 text-center py-1.5 px-2 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-600 font-medium transition">
+              Download GJ PDF
+            </a>
           </div>
         </div>
       </div>
-    </header>
+    </section>
 
-    <main class="flex-1 max-w-[1480px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+    <!-- Status Banner / Toast -->
+    <div id="statusBanner" class="hidden rounded-xl px-4 py-3 text-sm font-medium flex items-center justify-between"></div>
 
-      <!-- Upload + Demo Section -->
-      <section class="grid grid-cols-1 lg:grid-cols-3 gap-5">
-        <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 shadow-xs p-5">
-          <div class="flex items-center justify-between mb-3">
-            <h2 class="text-sm font-semibold text-slate-800">Upload Indian B2B GST Invoices / Purchase Bills</h2>
-            <span class="text-xs text-slate-400">PDF, PNG, JPG, WEBP · Single or Batch</span>
-          </div>
+    <!-- KPI Summary Strip -->
+    <section id="kpiStrip" class="hidden grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
+      <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-xs">
+        <p class="text-xs text-slate-500 font-medium">Invoices Loaded</p>
+        <p id="kpiCount" class="text-2xl font-bold text-slate-900 mt-1 tabular-nums">0</p>
+      </div>
+      <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-xs">
+        <p class="text-xs text-slate-500 font-medium">GST Audit Status</p>
+        <p id="kpiVerified" class="text-sm font-semibold mt-2"></p>
+      </div>
+      <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-xs">
+        <p class="text-xs text-slate-500 font-medium">Total Taxable Value</p>
+        <p id="kpiTaxable" class="text-xl font-bold text-slate-900 mt-1 tabular-nums">₹0.00</p>
+      </div>
+      <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-xs">
+        <p class="text-xs text-slate-500 font-medium">Total Input GST (ITC)</p>
+        <p id="kpiGst" class="text-xl font-bold text-indigo-600 mt-1 tabular-nums">₹0.00</p>
+      </div>
+      <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-xs col-span-2 sm:col-span-1">
+        <p class="text-xs text-slate-500 font-medium">Total Invoice Value</p>
+        <p id="kpiTotal" class="text-xl font-bold text-slate-900 mt-1 tabular-nums">₹0.00</p>
+      </div>
+    </section>
 
-          <label
-            id="dropZone"
-            for="fileInput"
-            class="flex flex-col items-center justify-center border-2 border-dashed border-slate-300 hover:border-indigo-500 hover:bg-indigo-50/40 rounded-xl p-7 text-center cursor-pointer transition"
+    <!-- Results & Export Section -->
+    <section id="resultsSection" class="hidden bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+      <!-- Toolbar -->
+      <div class="px-5 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3 bg-slate-50/70">
+        <div>
+          <h2 class="text-base font-bold text-slate-900">Extracted GST Invoices &amp; Audit Table</h2>
+          <p class="text-xs text-slate-500">Edit any cell inline — GSTIN format, math reconciliation, and Intra/Inter-state tax rules re-validate automatically.</p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onclick="exportFile('xlsx')"
+            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-xs transition cursor-pointer"
           >
-            <div class="w-12 h-12 rounded-full bg-indigo-50 text-indigo-600 flex items-center justify-center mb-3">
-              <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
-              </svg>
-            </div>
-            <p class="text-sm font-medium text-slate-700">
-              Drag &amp; drop supplier GST PDFs or scanned bills here, or <span class="text-indigo-600 underline">browse files</span>
-            </p>
-            <p class="text-xs text-slate-400 mt-1">
-              Extracts GSTINs, Place of Supply, CGST/SGST/IGST split, e-Invoice IRN/Ack No., and HSN line items
-            </p>
-            <input
-              id="fileInput"
-              type="file"
-              multiple
-              accept=".pdf,.png,.jpg,.jpeg,.webp,.tiff,.bmp"
-              class="hidden"
-            />
-          </label>
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+            </svg>
+            Export Excel (.xlsx)
+          </button>
+          <button
+            type="button"
+            onclick="exportFile('csv')"
+            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold shadow-xs transition cursor-pointer"
+          >
+            Export CSV
+          </button>
+          <button
+            type="button"
+            onclick="exportFile('tally-xml')"
+            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-xs transition cursor-pointer"
+          >
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8 9l3 3-3 3m5 0h3M5 20h14a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+            </svg>
+            Export Tally XML
+          </button>
+          <button
+            type="button"
+            onclick="clearAll()"
+            class="inline-flex items-center px-3 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-xs font-medium transition cursor-pointer"
+          >
+            Clear
+          </button>
         </div>
+      </div>
 
-        <div class="bg-white rounded-2xl border border-slate-200 shadow-xs p-5 flex flex-col justify-between">
-          <div>
-            <div class="flex items-center justify-between mb-2">
-              <h2 class="text-sm font-semibold text-slate-800">1-Click CA / SME Demo</h2>
-              <span class="px-2 py-0.5 rounded-full text-[11px] font-medium bg-amber-50 text-amber-700 border border-amber-200">No file needed</span>
-            </div>
-            <p class="text-xs text-slate-500 leading-relaxed mb-4">
-              Load realistic Maharashtra (Intra-State CGST+SGST with e-Invoice IRN) and Gujarat (Inter-State IGST) B2B GST invoices to test validation, Tally XML, and Zoho Books push.
-            </p>
-          </div>
+      <!-- Editable Table -->
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-xs">
+          <thead>
+            <tr class="bg-slate-100/80 text-slate-600 border-b border-slate-200 uppercase tracking-wider text-[11px]">
+              <th class="py-3 px-3 font-semibold">Audit</th>
+              <th class="py-3 px-3 font-semibold min-w-[190px]">Supplier &amp; 15-Digit GSTIN</th>
+              <th class="py-3 px-3 font-semibold min-w-[180px]">Buyer &amp; GSTIN</th>
+              <th class="py-3 px-3 font-semibold min-w-[140px]">Invoice No &amp; Date</th>
+              <th class="py-3 px-3 font-semibold min-w-[130px]">Place of Supply</th>
+              <th class="py-3 px-3 font-semibold text-right min-w-[110px]">Taxable (₹)</th>
+              <th class="py-3 px-3 font-semibold text-right min-w-[100px]">CGST (₹)</th>
+              <th class="py-3 px-3 font-semibold text-right min-w-[100px]">SGST (₹)</th>
+              <th class="py-3 px-3 font-semibold text-right min-w-[100px]">IGST (₹)</th>
+              <th class="py-3 px-3 font-semibold text-right min-w-[115px]">Total (₹)</th>
+              <th class="py-3 px-3 font-semibold min-w-[150px]">e-Invoice (IRN / Ack)</th>
+              <th class="py-3 px-3 font-semibold text-center">Items</th>
+            </tr>
+          </thead>
+          <tbody id="documentsBody" class="divide-y divide-slate-200"></tbody>
+        </table>
+      </div>
+    </section>
 
-          <div class="space-y-2.5">
-            <button
-              id="demoBtn"
-              type="button"
-              onclick="loadDemoSample()"
-              class="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-xs transition cursor-pointer"
-            >
-              <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
-              </svg>
-              Demo Sample
-            </button>
+  </main>
 
-            <div class="flex items-center justify-between gap-2 text-xs">
-              <a href="/api/demo-pdf/mh" class="flex-1 text-center py-1.5 px-2 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-600 font-medium transition">
-                Download MH PDF
-              </a>
-              <a href="/api/demo-pdf/gj" class="flex-1 text-center py-1.5 px-2 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-600 font-medium transition">
-                Download GJ PDF
-              </a>
-            </div>
-          </div>
-        </div>
-      </section>
+  <footer class="border-t border-slate-200 bg-white py-4 px-4 text-center text-xs text-slate-400 flex items-center justify-center gap-4">
+    <span>India GST Invoice &amp; Tally Extractor · 100% Local Zero-Retention Processing · Ready for TallyPrime &amp; Zoho Books</span>
+    <button type="button" onclick="openAdminModal()" class="text-slate-400 hover:text-indigo-600 underline cursor-pointer">Admin</button>
+  </footer>
 
-      <!-- Status Banner -->
-      <div id="statusBanner" class="hidden rounded-xl px-4 py-3 text-sm font-medium flex items-center justify-between"></div>
-
-      <!-- KPI Summary Strip -->
-      <section id="kpiStrip" class="hidden grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
-        <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-xs">
-          <p class="text-xs text-slate-500 font-medium">Invoices Loaded</p>
-          <p id="kpiCount" class="text-2xl font-bold text-slate-900 mt-1 tabular-nums">0</p>
-        </div>
-        <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-xs">
-          <p class="text-xs text-slate-500 font-medium">GST Audit Status</p>
-          <p id="kpiVerified" class="text-sm font-semibold mt-2"></p>
-        </div>
-        <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-xs">
-          <p class="text-xs text-slate-500 font-medium">Total Taxable Value</p>
-          <p id="kpiTaxable" class="text-xl font-bold text-slate-900 mt-1 tabular-nums">₹0.00</p>
-        </div>
-        <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-xs">
-          <p class="text-xs text-slate-500 font-medium">Total Input GST (ITC)</p>
-          <p id="kpiGst" class="text-xl font-bold text-indigo-600 mt-1 tabular-nums">₹0.00</p>
-        </div>
-        <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-xs col-span-2 sm:col-span-1">
-          <p class="text-xs text-slate-500 font-medium">Total Invoice Value</p>
-          <p id="kpiTotal" class="text-xl font-bold text-slate-900 mt-1 tabular-nums">₹0.00</p>
-        </div>
-      </section>
-
-      <!-- Results & Export Section -->
-      <section id="resultsSection" class="hidden bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
-        <div class="px-5 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3 bg-slate-50/70">
-          <div>
-            <h2 class="text-base font-bold text-slate-900">Extracted GST Invoices &amp; Audit Table</h2>
-            <p class="text-xs text-slate-500">Edit any cell inline — GSTIN format, math reconciliation, and Intra/Inter-state tax rules re-validate automatically.</p>
-          </div>
-
-          <div class="flex flex-wrap items-center gap-2">
-            <button type="button" onclick="openZohoModal()"
-              class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold shadow-xs transition cursor-pointer">
-              <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M12 12v9m0-9l-3 3m3-3l3 3" />
-              </svg>
-              <span>Push to Zoho Books</span>
-              <span id="zohoStatusPill" class="px-1.5 py-0.5 rounded bg-sky-800/40 text-[10px]">Dry-Run</span>
-            </button>
-            <button type="button" onclick="exportFile('xlsx')"
-              class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-xs transition cursor-pointer">
-              Export Excel (.xlsx)
-            </button>
-            <button type="button" onclick="exportFile('csv')"
-              class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold shadow-xs transition cursor-pointer">
-              Export CSV
-            </button>
-            <button type="button" onclick="exportFile('tally-xml')"
-              class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-xs transition cursor-pointer">
-              Export Tally XML
-            </button>
-            <button type="button" onclick="wipeNow()"
-              class="inline-flex items-center px-3 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-xs font-medium transition cursor-pointer">
-              Clear
-            </button>
-          </div>
-        </div>
-
-        <div class="overflow-x-auto">
-          <table class="w-full text-left border-collapse text-xs">
-            <thead>
-              <tr class="bg-slate-100/80 text-slate-600 border-b border-slate-200 uppercase tracking-wider text-[11px]">
-                <th class="py-3 px-3 font-semibold">Audit</th>
-                <th class="py-3 px-3 font-semibold min-w-[190px]">Supplier &amp; 15-Digit GSTIN</th>
-                <th class="py-3 px-3 font-semibold min-w-[180px]">Buyer &amp; GSTIN</th>
-                <th class="py-3 px-3 font-semibold min-w-[140px]">Invoice No &amp; Date</th>
-                <th class="py-3 px-3 font-semibold min-w-[130px]">Place of Supply</th>
-                <th class="py-3 px-3 font-semibold text-right min-w-[110px]">Taxable (₹)</th>
-                <th class="py-3 px-3 font-semibold text-right min-w-[100px]">CGST (₹)</th>
-                <th class="py-3 px-3 font-semibold text-right min-w-[100px]">SGST (₹)</th>
-                <th class="py-3 px-3 font-semibold text-right min-w-[100px]">IGST (₹)</th>
-                <th class="py-3 px-3 font-semibold text-right min-w-[115px]">Total (₹)</th>
-                <th class="py-3 px-3 font-semibold min-w-[150px]">e-Invoice (IRN / Ack)</th>
-                <th class="py-3 px-3 font-semibold text-center">Items</th>
-              </tr>
-            </thead>
-            <tbody id="documentsBody" class="divide-y divide-slate-200"></tbody>
-          </table>
-        </div>
-      </section>
-    </main>
-
-    <footer class="border-t border-slate-200 bg-white py-4 text-center text-xs text-slate-400">
-      India GST Invoice &amp; Tally Extractor · Client-Authenticated · Auto-Delete RAM Security · TallyPrime XML &amp; Zoho Books India API
-    </footer>
-  </div>
-
-  <!-- Zoho Books API Push Modal -->
-  <div id="zohoModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4">
-    <div class="w-full max-w-2xl bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden max-h-[92vh] flex flex-col">
+  <!-- Admin Access Code Manager Modal -->
+  <div id="adminModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4">
+    <div class="w-full max-w-3xl bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden max-h-[90vh] flex flex-col">
       <div class="px-5 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
         <div>
-          <h3 class="text-base font-bold text-slate-900">Zoho Books API Push (Vendor Bills)</h3>
-          <p class="text-xs text-slate-500">Credentials live strictly in session RAM and auto-delete on logout or timer expiry.</p>
+          <h3 class="text-base font-bold text-slate-900">Access Code Manager (Demo &amp; Paid Clients)</h3>
+          <p class="text-xs text-slate-500">Issue 1-time demo codes (1–10 PDFs), onboard paid clients, or revoke unpaid accounts instantly.</p>
         </div>
-        <button type="button" onclick="closeZohoModal()" class="text-slate-400 hover:text-slate-700 text-xl font-bold cursor-pointer">&times;</button>
+        <button type="button" onclick="closeAdminModal()" class="text-slate-400 hover:text-slate-700 text-xl font-bold cursor-pointer">&times;</button>
       </div>
 
       <div class="p-5 overflow-y-auto space-y-4 text-xs">
-        <!-- Connection Status -->
-        <div id="zohoConnBanner" class="rounded-lg border px-3 py-2 flex items-center justify-between bg-amber-50 border-amber-200 text-amber-800">
-          <span id="zohoConnText">No live credentials saved yet — use Dry-Run Preview or enter Zoho Books OAuth credentials below.</span>
-          <button type="button" onclick="clearZohoConfig()" class="underline font-semibold ml-2 cursor-pointer">Clear Keys</button>
-        </div>
-
-        <!-- Credentials Grid -->
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <div>
-            <label class="block font-medium text-slate-700 mb-1">Zoho Data Center</label>
-            <select id="zohoDomain" class="w-full px-2.5 py-2 rounded-lg border border-slate-300 bg-white">
-              <option value="in">India (zohoapis.in)</option>
-              <option value="com">US / Global (zohoapis.com)</option>
-              <option value="eu">Europe (zohoapis.eu)</option>
-            </select>
-          </div>
-          <div class="sm:col-span-2">
-            <label class="block font-medium text-slate-700 mb-1">Organization ID</label>
-            <input id="zohoOrgId" type="text" placeholder="e.g., 60012345678" class="w-full px-2.5 py-2 rounded-lg border border-slate-300 font-mono" />
-          </div>
-        </div>
-
-        <div>
-          <label class="block font-medium text-slate-700 mb-1">OAuth Access Token <span class="text-slate-400 font-normal">(or leave blank if using Refresh Token below)</span></label>
-          <input id="zohoAccessToken" type="password" placeholder="1000.xxxxxxxx..." class="w-full px-2.5 py-2 rounded-lg border border-slate-300 font-mono" />
-        </div>
-
-        <details class="rounded-lg border border-slate-200 p-3 bg-slate-50/50">
-          <summary class="font-semibold text-slate-700 cursor-pointer">Optional: OAuth Refresh Token &amp; Default Ledger/Tax IDs</summary>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-3">
-            <input id="zohoRefreshToken" type="password" placeholder="Refresh Token" class="px-2.5 py-1.5 rounded border border-slate-300 bg-white font-mono" />
-            <input id="zohoClientId" type="text" placeholder="Client ID" class="px-2.5 py-1.5 rounded border border-slate-300 bg-white font-mono" />
-            <input id="zohoClientSecret" type="password" placeholder="Client Secret" class="px-2.5 py-1.5 rounded border border-slate-300 bg-white font-mono" />
-            <input id="zohoAccountId" type="text" placeholder="Default Purchase Account ID" class="px-2.5 py-1.5 rounded border border-slate-300 bg-white font-mono" />
-            <input id="zohoIntraTaxId" type="text" placeholder="Intra-State Tax ID (CGST+SGST)" class="px-2.5 py-1.5 rounded border border-slate-300 bg-white font-mono" />
-            <input id="zohoInterTaxId" type="text" placeholder="Inter-State Tax ID (IGST)" class="px-2.5 py-1.5 rounded border border-slate-300 bg-white font-mono" />
-          </div>
-        </details>
-
-        <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-200">
-          <button type="button" onclick="saveZohoConfig()"
-            class="px-3.5 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-800 font-semibold cursor-pointer">
-            Save Keys to RAM
-          </button>
-
-          <label class="inline-flex items-center gap-2 cursor-pointer text-slate-700">
-            <input id="zohoAutoWipe" type="checkbox" class="rounded border-slate-300 text-indigo-600" />
-            <span>Auto-delete from RAM after push</span>
-          </label>
-        </div>
-
-        <!-- Push Action Buttons -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <button type="button" onclick="pushToZoho(true)"
-            class="py-2.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-semibold cursor-pointer">
-            Preview / Dry-Run Payload (Safe Test)
-          </button>
-          <button type="button" onclick="pushToZoho(false)"
-            class="py-2.5 px-4 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-semibold cursor-pointer">
-            Push Live to Zoho Books
+        <div class="flex flex-wrap items-center gap-2">
+          <input id="adminSecretInput" type="password" placeholder="Enter ADMIN_SECRET (default: ADMIN123)"
+            class="flex-1 min-w-[200px] px-3 py-2 rounded-lg border border-slate-300 font-mono" />
+          <button type="button" onclick="loadAdminCodes()"
+            class="px-4 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-semibold cursor-pointer">
+            Unlock / Refresh
           </button>
         </div>
 
-        <!-- Push Results -->
-        <div id="zohoResultsBox" class="hidden space-y-2 pt-2"></div>
+        <div id="adminError" class="hidden rounded-lg bg-red-50 border border-red-200 px-3 py-2 text-red-800 font-medium"></div>
+
+        <div id="adminPanel" class="hidden space-y-4">
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 grid grid-cols-1 sm:grid-cols-5 gap-2 items-end">
+            <div>
+              <label class="block text-[11px] font-medium text-slate-600 mb-1">Client Name</label>
+              <input id="newClientName" type="text" placeholder="e.g. Sharma & Co" class="w-full px-2.5 py-1.5 rounded border border-slate-300 bg-white" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-medium text-slate-600 mb-1">Plan</label>
+              <select id="newPlan" class="w-full px-2.5 py-1.5 rounded border border-slate-300 bg-white">
+                <option value="demo">Demo (1-Time, 10 PDFs)</option>
+                <option value="paid">Paid (Unlimited)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[11px] font-medium text-slate-600 mb-1">Custom Code (Optional)</label>
+              <input id="newCode" type="text" placeholder="Auto-generate" class="w-full px-2.5 py-1.5 rounded border border-slate-300 bg-white font-mono uppercase" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-medium text-slate-600 mb-1">Expires (Optional)</label>
+              <input id="newExpires" type="date" class="w-full px-2.5 py-1.5 rounded border border-slate-300 bg-white" />
+            </div>
+            <button type="button" onclick="createAdminCode()"
+              class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-semibold cursor-pointer">
+              + Issue Code
+            </button>
+          </div>
+
+          <div class="overflow-x-auto border border-slate-200 rounded-xl">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-100 text-slate-600 border-b border-slate-200 text-[11px] uppercase">
+                  <th class="py-2 px-3">Code</th>
+                  <th class="py-2 px-3">Client</th>
+                  <th class="py-2 px-3">Plan</th>
+                  <th class="py-2 px-3">Status</th>
+                  <th class="py-2 px-3 text-right">PDFs Used</th>
+                  <th class="py-2 px-3">Expires</th>
+                  <th class="py-2 px-3 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="adminCodesBody" class="divide-y divide-slate-200"></tbody>
+            </table>
+          </div>
+        </div>
       </div>
     </div>
   </div>
 
   <script>
-    let authMode = "login";
-    let sessionInfo = null;
-    let countdownInterval = null;
     let extractedDocs = [];
     let expandedDocIds = new Set();
     let revalidateTimers = {};
+    let upgradeUrl = "mailto:sales@yourcafirm.in?subject=Upgrade%20India%20GST%20Extractor%20Pro";
+
+    fetch("/api/health").then((r) => r.json()).then((d) => {
+      if (d.upgrade_url) upgradeUrl = d.upgrade_url;
+    }).catch(() => {});
 
     const INDIAN_STATES = {
       "01": "Jammu & Kashmir", "02": "Himachal Pradesh", "03": "Punjab", "04": "Chandigarh",
@@ -480,6 +345,24 @@
       "37": "Andhra Pradesh", "38": "Ladakh", "97": "Other Territory"
     };
 
+    function showBanner(message, type = "info") {
+      const el = document.getElementById("statusBanner");
+      el.className = "rounded-xl px-4 py-3 text-sm font-medium flex items-center justify-between ";
+      if (type === "error" || type === "upgrade") {
+        el.className += "bg-red-50 text-red-800 border border-red-200";
+      } else if (type === "success") {
+        el.className += "bg-emerald-50 text-emerald-800 border border-emerald-200";
+      } else {
+        el.className += "bg-indigo-50 text-indigo-800 border border-indigo-200";
+      }
+      el.innerHTML = `<span>${escapeHtml(message)}</span>
+        <div class="flex items-center gap-3 ml-4">
+          ${type === "upgrade" ? `<a href="${escapeHtml(upgradeUrl)}" target="_blank" class="px-3 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold">Upgrade Now</a>` : ""}
+          <button onclick="this.parentElement.parentElement.classList.add('hidden')" class="text-xs underline cursor-pointer">Dismiss</button>
+        </div>`;
+      el.classList.remove("hidden");
+    }
+
     function escapeHtml(str) {
       return String(str ?? "")
         .replace(/&/g, "&amp;")
@@ -492,223 +375,11 @@
       return "₹" + Number(num || 0).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     }
 
-    function togglePopover(id) {
-      ["privacyPopover", "ttlPopover"].forEach((pid) => {
-        if (pid !== id) document.getElementById(pid)?.classList.add("hidden");
-      });
-      document.getElementById(id)?.classList.toggle("hidden");
+    function getPasscode() {
+      return (document.getElementById("passcodeInput").value || "").trim();
     }
 
-    document.addEventListener("click", (e) => {
-      if (!e.target.closest("#privacyBadgeBtn") && !e.target.closest("#privacyPopover")) {
-        document.getElementById("privacyPopover")?.classList.add("hidden");
-      }
-      if (!e.target.closest("#ttlBtn") && !e.target.closest("#ttlPopover")) {
-        document.getElementById("ttlPopover")?.classList.add("hidden");
-      }
-    });
-
-    function showBanner(message, type = "info") {
-      const el = document.getElementById("statusBanner");
-      el.className = "rounded-xl px-4 py-3 text-sm font-medium flex items-center justify-between ";
-      if (type === "error") el.className += "bg-red-50 text-red-800 border border-red-200";
-      else if (type === "success") el.className += "bg-emerald-50 text-emerald-800 border border-emerald-200";
-      else el.className += "bg-indigo-50 text-indigo-800 border border-indigo-200";
-      el.innerHTML = `<span>${escapeHtml(message)}</span><button onclick="this.parentElement.classList.add('hidden')" class="text-xs underline ml-4 cursor-pointer">Dismiss</button>`;
-      el.classList.remove("hidden");
-    }
-
-    // ---------------- Auth & Session Security ----------------
-
-    function setAuthMode(mode) {
-      authMode = mode;
-      const isReg = mode === "register";
-      document.getElementById("clientNameGroup").classList.toggle("hidden", !isReg);
-      document.getElementById("authSubmitBtn").textContent = isReg ? "Create Account & Sign In" : "Sign In Securely";
-      document.getElementById("tabLogin").className = !isReg
-        ? "py-2 rounded-lg bg-white text-slate-900 shadow-xs cursor-pointer"
-        : "py-2 rounded-lg text-slate-500 hover:text-slate-700 cursor-pointer";
-      document.getElementById("tabRegister").className = isReg
-        ? "py-2 rounded-lg bg-white text-slate-900 shadow-xs cursor-pointer"
-        : "py-2 rounded-lg text-slate-500 hover:text-slate-700 cursor-pointer";
-      document.getElementById("authError").classList.add("hidden");
-    }
-
-    function fillDemoCreds() {
-      setAuthMode("login");
-      document.getElementById("authEmail").value = "demo@ca-firm.local";
-      document.getElementById("authPassword").value = "IndiaGST@2026";
-    }
-
-    function showAuthScreen(message = "") {
-      sessionInfo = null;
-      extractedDocs = [];
-      expandedDocIds.clear();
-      clearInterval(countdownInterval);
-      document.getElementById("appShell").classList.add("hidden");
-      document.getElementById("authScreen").classList.remove("hidden");
-      const errEl = document.getElementById("authError");
-      if (message) {
-        errEl.textContent = message;
-        errEl.classList.remove("hidden");
-      } else {
-        errEl.classList.add("hidden");
-      }
-      renderAll();
-    }
-
-    function applySessionInfo(info) {
-      sessionInfo = info;
-      document.getElementById("authScreen").classList.add("hidden");
-      document.getElementById("appShell").classList.remove("hidden");
-      document.getElementById("userClientName").textContent = info.client_name;
-      document.getElementById("userEmail").textContent = info.email;
-      document.getElementById("ttlSelect").value = String(info.ttl_minutes);
-      document.getElementById("autoDeleteExportToggle").checked = Boolean(info.auto_delete_on_export);
-      document.getElementById("zohoAutoWipe").checked = Boolean(info.auto_delete_on_export);
-      document.getElementById("zohoDomain").value = info.zoho_api_domain || "in";
-
-      const zohoPill = document.getElementById("zohoStatusPill");
-      const zohoBanner = document.getElementById("zohoConnBanner");
-      const zohoText = document.getElementById("zohoConnText");
-      if (info.zoho_configured) {
-        zohoPill.textContent = "Live";
-        zohoPill.className = "px-1.5 py-0.5 rounded bg-emerald-500 text-white text-[10px]";
-        zohoBanner.className = "rounded-lg border px-3 py-2 flex items-center justify-between bg-emerald-50 border-emerald-200 text-emerald-800";
-        zohoText.textContent = `Connected in RAM to Zoho Books (${(info.zoho_api_domain || "in").toUpperCase()}) · Org ${info.zoho_org_id_masked}`;
-      } else {
-        zohoPill.textContent = "Dry-Run";
-        zohoPill.className = "px-1.5 py-0.5 rounded bg-sky-800/40 text-[10px]";
-        zohoBanner.className = "rounded-lg border px-3 py-2 flex items-center justify-between bg-amber-50 border-amber-200 text-amber-800";
-        zohoText.textContent = "No live credentials saved yet — use Dry-Run Preview or enter Zoho Books OAuth credentials below.";
-      }
-
-      startCountdown(info.expires_at);
-    }
-
-    function startCountdown(expiresAtEpochSec) {
-      clearInterval(countdownInterval);
-      const tick = () => {
-        const rem = Math.max(0, Math.floor(expiresAtEpochSec - Date.now() / 1000));
-        const mins = String(Math.floor(rem / 60)).padStart(2, "0");
-        const secs = String(rem % 60).padStart(2, "0");
-        const el = document.getElementById("ttlCountdown");
-        if (el) el.textContent = `${mins}:${secs}`;
-        if (rem <= 0) {
-          clearInterval(countdownInterval);
-          showAuthScreen("Session timer expired. All uploaded invoices and credentials were automatically deleted from RAM.");
-        }
-      };
-      tick();
-      countdownInterval = setInterval(tick, 1000);
-    }
-
-    async function apiFetch(url, options = {}) {
-      const res = await fetch(url, { credentials: "same-origin", ...options });
-      if (res.status === 401 && !url.startsWith("/api/auth/login")) {
-        showAuthScreen("Session expired or auto-deleted. Please log in again.");
-        throw new Error("Unauthorized");
-      }
-      return res;
-    }
-
-    async function checkExistingSession() {
-      try {
-        const res = await fetch("/api/session/status", { credentials: "same-origin" });
-        if (!res.ok) {
-          showAuthScreen();
-          return;
-        }
-        const info = await res.json();
-        applySessionInfo(info);
-        const docRes = await fetch("/api/session/documents", { credentials: "same-origin" });
-        if (docRes.ok) {
-          const data = await docRes.json();
-          extractedDocs = data.documents || [];
-          renderAll();
-        }
-      } catch {
-        showAuthScreen();
-      }
-    }
-
-    async function submitAuth(event) {
-      event.preventDefault();
-      const errEl = document.getElementById("authError");
-      errEl.classList.add("hidden");
-
-      const endpoint = authMode === "register" ? "/api/auth/register" : "/api/auth/login";
-      const body = {
-        email: document.getElementById("authEmail").value.trim(),
-        password: document.getElementById("authPassword").value,
-        ttl_minutes: parseInt(document.getElementById("authTtl").value, 10) || 15,
-      };
-      if (authMode === "register") {
-        body.client_name = document.getElementById("authClientName").value.trim();
-      }
-
-      try {
-        const res = await fetch(endpoint, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          credentials: "same-origin",
-          body: JSON.stringify(body),
-        });
-        const data = await res.json();
-        if (!res.ok) {
-          errEl.textContent = data.detail || "Authentication failed.";
-          errEl.classList.remove("hidden");
-          return;
-        }
-        document.getElementById("authPassword").value = "";
-        applySessionInfo(data);
-        extractedDocs = [];
-        renderAll();
-      } catch (err) {
-        errEl.textContent = err.message || "Network error.";
-        errEl.classList.remove("hidden");
-      }
-    }
-
-    async function updateSessionSettings() {
-      const ttl_minutes = parseInt(document.getElementById("ttlSelect").value, 10);
-      const auto_delete_on_export = document.getElementById("autoDeleteExportToggle").checked;
-      try {
-        const res = await apiFetch("/api/session/settings", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ ttl_minutes, auto_delete_on_export }),
-        });
-        if (res.ok) {
-          applySessionInfo(await res.json());
-          showBanner(`Auto-delete settings updated (${ttl_minutes} min RAM timer).`, "info");
-        }
-      } catch {}
-    }
-
-    async function wipeNow() {
-      try {
-        const res = await apiFetch("/api/session/wipe", { method: "POST" });
-        const data = await res.json();
-        extractedDocs = [];
-        expandedDocIds.clear();
-        renderAll();
-        showBanner(data.message || "All invoices wiped from RAM.", "success");
-      } catch {}
-    }
-
-    async function logoutClient() {
-      try {
-        const res = await fetch("/api/auth/logout", { method: "POST", credentials: "same-origin" });
-        const data = res.ok ? await res.json() : {};
-        showAuthScreen(data.wiped_documents ? `Logged out. ${data.wiped_documents} document(s) permanently wiped from RAM.` : "");
-      } catch {
-        showAuthScreen();
-      }
-    }
-
-    // ---------------- Drag & Drop Upload ----------------
-
+    // Drag & Drop Setup
     const dropZone = document.getElementById("dropZone");
     const fileInput = document.getElementById("fileInput");
 
@@ -727,7 +398,9 @@
     });
 
     dropZone.addEventListener("drop", (e) => {
-      if (e.dataTransfer?.files?.length) uploadFiles(e.dataTransfer.files);
+      if (e.dataTransfer?.files?.length) {
+        uploadFiles(e.dataTransfer.files);
+      }
     });
 
     fileInput.addEventListener("change", (e) => {
@@ -738,46 +411,72 @@
     });
 
     async function uploadFiles(fileList) {
+      const passcode = getPasscode();
+      if (!passcode) {
+        showBanner("Please enter an Access Code.", "error");
+        return;
+      }
+
       const formData = new FormData();
-      for (const f of fileList) formData.append("files", f);
-      showBanner(`Processing ${fileList.length} file(s) locally in RAM...`, "info");
+      formData.append("passcode", passcode);
+      for (const f of fileList) {
+        formData.append("files", f);
+      }
+
+      showBanner(`Processing ${fileList.length} file(s)...`, "info");
       try {
-        const res = await apiFetch("/api/extract", { method: "POST", body: formData });
+        const res = await fetch("/api/extract", { method: "POST", body: formData });
         const data = await res.json();
-        if (!res.ok) throw new Error(data.detail || "Extraction failed");
+        if (!res.ok) {
+          showBanner(data.detail || "Extraction failed", res.status === 403 || res.status === 400 ? "upgrade" : "error");
+          return;
+        }
         extractedDocs = [...extractedDocs, ...data.documents];
         data.documents.forEach((d) => {
           if (d.validation_status !== "Verified") expandedDocIds.add(d.id);
         });
         renderAll();
-        showBanner(`Extracted ${data.documents.length} document(s) in ${data.processing_ms} ms (Zero data retention).`, "success");
+        showBanner(`Extracted ${data.documents.length} document(s) in ${data.processing_ms} ms.`, "success");
       } catch (err) {
-        if (err.message !== "Unauthorized") showBanner(err.message, "error");
+        showBanner(err.message, "error");
       }
     }
 
     async function loadDemoSample() {
+      const passcode = getPasscode();
       const btn = document.getElementById("demoBtn");
       btn.disabled = true;
       btn.classList.add("opacity-70");
-      showBanner("Generating realistic Maharashtra & Gujarat B2B GST demo invoices in RAM...", "info");
+      showBanner("Generating realistic Maharashtra & Gujarat B2B GST demo invoices...", "info");
+
+      const formData = new FormData();
+      formData.append("passcode", passcode);
+
       try {
-        const res = await apiFetch("/api/demo", { method: "POST" });
+        const res = await fetch("/api/demo", { method: "POST", body: formData });
         const data = await res.json();
-        if (!res.ok) throw new Error(data.detail || "Demo load failed");
+        if (!res.ok) {
+          showBanner(data.detail || "Demo load failed", res.status === 403 || res.status === 400 ? "upgrade" : "error");
+          return;
+        }
         extractedDocs = data.documents;
         expandedDocIds = new Set([data.documents[0]?.id].filter(Boolean));
         renderAll();
-        showBanner(`Loaded ${data.documents.length} Indian GST B2B demo invoices in ${data.processing_ms} ms.`, "success");
+        showBanner(`Loaded ${data.documents.length} Indian GST B2B demo invoices.`, "success");
       } catch (err) {
-        if (err.message !== "Unauthorized") showBanner(err.message, "error");
+        showBanner(err.message, "error");
       } finally {
         btn.disabled = false;
         btn.classList.remove("opacity-70");
       }
     }
 
-    // ---------------- Table Rendering & Inline Editing ----------------
+    function clearAll() {
+      extractedDocs = [];
+      expandedDocIds.clear();
+      renderAll();
+      document.getElementById("statusBanner").classList.add("hidden");
+    }
 
     function getFieldSeverity(doc, fieldName) {
       const matching = (doc.validation_issues || []).filter((i) => i.field === fieldName);
@@ -807,6 +506,7 @@
       kpiStrip.classList.remove("hidden");
       resultsSection.classList.remove("hidden");
 
+      // KPIs
       const verifiedCount = extractedDocs.filter((d) => d.validation_status === "Verified").length;
       const reviewCount = extractedDocs.length - verifiedCount;
       const totalTaxable = extractedDocs.reduce((acc, d) => acc + Number(d.taxable_value || 0), 0);
@@ -824,6 +524,7 @@
       document.getElementById("kpiGst").textContent = formatINR(totalGst);
       document.getElementById("kpiTotal").textContent = formatINR(grandTotal);
 
+      // Table Rows
       tbody.innerHTML = extractedDocs.map((doc, idx) => renderDocRows(doc, idx)).join("");
     }
 
@@ -860,21 +561,32 @@
             </div>
           </td>
           <td class="py-3 px-3 space-y-1.5">
-            <input type="text" value="${escapeHtml(doc.supplier_name)}" onchange="updateField(${idx}, 'supplier_name', this.value)"
+            <input type="text" value="${escapeHtml(doc.supplier_name)}"
+              onchange="updateField(${idx}, 'supplier_name', this.value)"
+              placeholder="Supplier Name"
               class="w-full px-2 py-1 rounded border border-slate-200 text-xs font-medium text-slate-900 focus:outline-none focus:ring-1 focus:ring-indigo-500" />
-            <input type="text" value="${escapeHtml(doc.supplier_gstin)}" maxlength="15" onchange="updateField(${idx}, 'supplier_gstin', this.value.toUpperCase())"
+            <input type="text" value="${escapeHtml(doc.supplier_gstin)}" maxlength="15"
+              onchange="updateField(${idx}, 'supplier_gstin', this.value.toUpperCase())"
+              placeholder="15-digit GSTIN"
               class="w-full px-2 py-1 rounded border font-mono text-[11px] uppercase focus:outline-none focus:ring-1 ${inputBorderClass(getFieldSeverity(doc, 'supplier_gstin'))}" />
           </td>
           <td class="py-3 px-3 space-y-1.5">
-            <input type="text" value="${escapeHtml(doc.buyer_name)}" onchange="updateField(${idx}, 'buyer_name', this.value)"
+            <input type="text" value="${escapeHtml(doc.buyer_name)}"
+              onchange="updateField(${idx}, 'buyer_name', this.value)"
+              placeholder="Buyer Name"
               class="w-full px-2 py-1 rounded border border-slate-200 text-xs text-slate-800 focus:outline-none focus:ring-1 focus:ring-indigo-500" />
-            <input type="text" value="${escapeHtml(doc.buyer_gstin)}" maxlength="15" onchange="updateField(${idx}, 'buyer_gstin', this.value.toUpperCase())"
+            <input type="text" value="${escapeHtml(doc.buyer_gstin)}" maxlength="15"
+              onchange="updateField(${idx}, 'buyer_gstin', this.value.toUpperCase())"
+              placeholder="Buyer GSTIN"
               class="w-full px-2 py-1 rounded border font-mono text-[11px] uppercase focus:outline-none focus:ring-1 ${inputBorderClass(getFieldSeverity(doc, 'buyer_gstin'))}" />
           </td>
           <td class="py-3 px-3 space-y-1.5">
-            <input type="text" value="${escapeHtml(doc.invoice_number)}" onchange="updateField(${idx}, 'invoice_number', this.value)"
+            <input type="text" value="${escapeHtml(doc.invoice_number)}"
+              onchange="updateField(${idx}, 'invoice_number', this.value)"
+              placeholder="Invoice No"
               class="w-full px-2 py-1 rounded border border-slate-200 text-xs font-medium focus:outline-none focus:ring-1 focus:ring-indigo-500" />
-            <input type="date" value="${escapeHtml(doc.invoice_date)}" onchange="updateField(${idx}, 'invoice_date', this.value)"
+            <input type="date" value="${escapeHtml(doc.invoice_date)}"
+              onchange="updateField(${idx}, 'invoice_date', this.value)"
               class="w-full px-2 py-1 rounded border border-slate-200 text-[11px] focus:outline-none focus:ring-1 focus:ring-indigo-500" />
           </td>
           <td class="py-3 px-3">
@@ -886,32 +598,41 @@
             ${supplyBadge}
           </td>
           <td class="py-3 px-3 text-right">
-            <input type="number" step="0.01" value="${Number(doc.taxable_value || 0).toFixed(2)}" onchange="updateNumField(${idx}, 'taxable_value', this.value)"
+            <input type="number" step="0.01" value="${Number(doc.taxable_value || 0).toFixed(2)}"
+              onchange="updateNumField(${idx}, 'taxable_value', this.value)"
               class="w-full text-right px-2 py-1 rounded border font-mono tabular-nums text-xs focus:outline-none focus:ring-1 ${inputBorderClass(getFieldSeverity(doc, 'taxable_value'))}" />
           </td>
           <td class="py-3 px-3 text-right space-y-1">
-            <input type="number" step="0.01" value="${Number(doc.cgst_amount || 0).toFixed(2)}" onchange="updateNumField(${idx}, 'cgst_amount', this.value)"
+            <input type="number" step="0.01" value="${Number(doc.cgst_amount || 0).toFixed(2)}"
+              onchange="updateNumField(${idx}, 'cgst_amount', this.value)"
               class="w-full text-right px-2 py-1 rounded border font-mono tabular-nums text-xs focus:outline-none focus:ring-1 ${inputBorderClass(getFieldSeverity(doc, 'cgst_amount'))}" />
             <div class="text-[10px] text-slate-400">@ ${Number(doc.cgst_rate || 0)}%</div>
           </td>
           <td class="py-3 px-3 text-right space-y-1">
-            <input type="number" step="0.01" value="${Number(doc.sgst_amount || 0).toFixed(2)}" onchange="updateNumField(${idx}, 'sgst_amount', this.value)"
+            <input type="number" step="0.01" value="${Number(doc.sgst_amount || 0).toFixed(2)}"
+              onchange="updateNumField(${idx}, 'sgst_amount', this.value)"
               class="w-full text-right px-2 py-1 rounded border font-mono tabular-nums text-xs focus:outline-none focus:ring-1 ${inputBorderClass(getFieldSeverity(doc, 'sgst_amount'))}" />
             <div class="text-[10px] text-slate-400">@ ${Number(doc.sgst_rate || 0)}%</div>
           </td>
           <td class="py-3 px-3 text-right space-y-1">
-            <input type="number" step="0.01" value="${Number(doc.igst_amount || 0).toFixed(2)}" onchange="updateNumField(${idx}, 'igst_amount', this.value)"
+            <input type="number" step="0.01" value="${Number(doc.igst_amount || 0).toFixed(2)}"
+              onchange="updateNumField(${idx}, 'igst_amount', this.value)"
               class="w-full text-right px-2 py-1 rounded border font-mono tabular-nums text-xs focus:outline-none focus:ring-1 ${inputBorderClass(getFieldSeverity(doc, 'igst_amount'))}" />
             <div class="text-[10px] text-slate-400">@ ${Number(doc.igst_rate || 0)}%</div>
           </td>
           <td class="py-3 px-3 text-right">
-            <input type="number" step="0.01" value="${Number(doc.total_amount || 0).toFixed(2)}" onchange="updateNumField(${idx}, 'total_amount', this.value)"
+            <input type="number" step="0.01" value="${Number(doc.total_amount || 0).toFixed(2)}"
+              onchange="updateNumField(${idx}, 'total_amount', this.value)"
               class="w-full text-right px-2 py-1 rounded border font-mono tabular-nums text-xs font-bold focus:outline-none focus:ring-1 ${inputBorderClass(getFieldSeverity(doc, 'total_amount'))}" />
           </td>
           <td class="py-3 px-3 space-y-1">
-            <input type="text" value="${escapeHtml(doc.irn)}" onchange="updateField(${idx}, 'irn', this.value)" placeholder="64-char e-Invoice IRN"
+            <input type="text" value="${escapeHtml(doc.irn)}"
+              onchange="updateField(${idx}, 'irn', this.value)"
+              placeholder="64-char e-Invoice IRN"
               class="w-full px-2 py-1 rounded border font-mono text-[10px] focus:outline-none focus:ring-1 ${inputBorderClass(getFieldSeverity(doc, 'irn'))}" />
-            <input type="text" value="${escapeHtml(doc.ack_no)}" onchange="updateField(${idx}, 'ack_no', this.value)" placeholder="Ack No."
+            <input type="text" value="${escapeHtml(doc.ack_no)}"
+              onchange="updateField(${idx}, 'ack_no', this.value)"
+              placeholder="Ack No."
               class="w-full px-2 py-1 rounded border border-slate-200 font-mono text-[10px] focus:outline-none focus:ring-1 focus:ring-indigo-500" />
           </td>
           <td class="py-3 px-3 text-center">
@@ -925,26 +646,65 @@
 
       if (!isExpanded) return mainRow;
 
+      // Expanded Validation & Line Items Drawer
       const issuesHtml = (doc.validation_issues || []).length
-        ? doc.validation_issues.map((iss) => {
-            const cls = iss.severity === "red" ? "bg-red-50 border-red-200 text-red-800" : "bg-amber-50 border-amber-200 text-amber-800";
-            return `<div class="px-3 py-2 rounded-lg border text-xs flex items-start gap-2 ${cls}"><span class="font-bold">${iss.severity === "red" ? "✕" : "!"}</span><span>${escapeHtml(iss.message)}</span></div>`;
-          }).join("")
-        : `<div class="px-3 py-2 rounded-lg border bg-emerald-50 border-emerald-200 text-emerald-800 text-xs">✓ All GSTIN format, math reconciliation, and Intra/Inter-State GST rules passed.</div>`;
+        ? doc.validation_issues
+            .map((iss) => {
+              const cls =
+                iss.severity === "red"
+                  ? "bg-red-50 border-red-200 text-red-800"
+                  : "bg-amber-50 border-amber-200 text-amber-800";
+              const icon = iss.severity === "red" ? "✕" : "!";
+              return `<div class="px-3 py-2 rounded-lg border text-xs flex items-start gap-2 ${cls}">
+                <span class="font-bold">${icon}</span>
+                <span>${escapeHtml(iss.message)}</span>
+              </div>`;
+            })
+            .join("")
+        : `<div class="px-3 py-2 rounded-lg border bg-emerald-50 border-emerald-200 text-emerald-800 text-xs">
+            ✓ All GSTIN format, math reconciliation, and Intra/Inter-State GST rules passed.
+          </div>`;
 
-      const lineItemsHtml = (doc.line_items || []).map((item, lIdx) => `
-        <tr class="border-b border-slate-200 last:border-b-0">
-          <td class="py-1.5 px-2 text-slate-400">${lIdx + 1}</td>
-          <td class="py-1.5 px-2"><input type="text" value="${escapeHtml(item.description)}" onchange="updateLineItem(${idx}, ${lIdx}, 'description', this.value)" class="w-full px-2 py-1 rounded border border-slate-200 text-xs" /></td>
-          <td class="py-1.5 px-2"><input type="text" value="${escapeHtml(item.hsn_sac)}" onchange="updateLineItem(${idx}, ${lIdx}, 'hsn_sac', this.value)" class="w-24 px-2 py-1 rounded border border-slate-200 font-mono text-xs" /></td>
-          <td class="py-1.5 px-2"><input type="number" step="0.01" value="${item.qty}" onchange="updateLineItem(${idx}, ${lIdx}, 'qty', parseFloat(this.value) || 0)" class="w-20 text-right px-2 py-1 rounded border border-slate-200 font-mono text-xs" /></td>
-          <td class="py-1.5 px-2"><input type="number" step="0.01" value="${Number(item.unit_price || 0).toFixed(2)}" onchange="updateLineItem(${idx}, ${lIdx}, 'unit_price', parseFloat(this.value) || 0)" class="w-28 text-right px-2 py-1 rounded border border-slate-200 font-mono text-xs" /></td>
-          <td class="py-1.5 px-2"><input type="number" step="0.01" value="${Number(item.taxable_value || 0).toFixed(2)}" onchange="updateLineItem(${idx}, ${lIdx}, 'taxable_value', parseFloat(this.value) || 0)" class="w-28 text-right px-2 py-1 rounded border border-slate-200 font-mono text-xs font-medium" /></td>
-          <td class="py-1.5 px-2 text-center"><button type="button" onclick="removeLineItem(${idx}, ${lIdx})" class="text-red-500 hover:text-red-700 text-xs font-bold cursor-pointer">&times;</button></td>
-        </tr>
-      `).join("");
+      const lineItemsHtml = (doc.line_items || [])
+        .map(
+          (item, lIdx) => `
+          <tr class="border-b border-slate-200 last:border-b-0">
+            <td class="py-1.5 px-2 text-slate-400">${lIdx + 1}</td>
+            <td class="py-1.5 px-2">
+              <input type="text" value="${escapeHtml(item.description)}"
+                onchange="updateLineItem(${idx}, ${lIdx}, 'description', this.value)"
+                class="w-full px-2 py-1 rounded border border-slate-200 text-xs" />
+            </td>
+            <td class="py-1.5 px-2">
+              <input type="text" value="${escapeHtml(item.hsn_sac)}"
+                onchange="updateLineItem(${idx}, ${lIdx}, 'hsn_sac', this.value)"
+                placeholder="HSN/SAC"
+                class="w-24 px-2 py-1 rounded border border-slate-200 font-mono text-xs" />
+            </td>
+            <td class="py-1.5 px-2">
+              <input type="number" step="0.01" value="${item.qty}"
+                onchange="updateLineItem(${idx}, ${lIdx}, 'qty', parseFloat(this.value) || 0)"
+                class="w-20 text-right px-2 py-1 rounded border border-slate-200 font-mono text-xs" />
+            </td>
+            <td class="py-1.5 px-2">
+              <input type="number" step="0.01" value="${Number(item.unit_price || 0).toFixed(2)}"
+                onchange="updateLineItem(${idx}, ${lIdx}, 'unit_price', parseFloat(this.value) || 0)"
+                class="w-28 text-right px-2 py-1 rounded border border-slate-200 font-mono text-xs" />
+            </td>
+            <td class="py-1.5 px-2">
+              <input type="number" step="0.01" value="${Number(item.taxable_value || 0).toFixed(2)}"
+                onchange="updateLineItem(${idx}, ${lIdx}, 'taxable_value', parseFloat(this.value) || 0)"
+                class="w-28 text-right px-2 py-1 rounded border border-slate-200 font-mono text-xs font-medium" />
+            </td>
+            <td class="py-1.5 px-2 text-center">
+              <button type="button" onclick="removeLineItem(${idx}, ${lIdx})" class="text-red-500 hover:text-red-700 text-xs font-bold cursor-pointer">&times;</button>
+            </td>
+          </tr>
+        `
+        )
+        .join("");
 
-      return mainRow + `
+      const detailRow = `
         <tr class="bg-slate-50/90">
           <td colspan="12" class="p-4">
             <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
@@ -971,7 +731,7 @@
                       </tr>
                     </thead>
                     <tbody>
-                      ${lineItemsHtml || `<tr><td colspan="7" class="py-3 text-center text-slate-400">No line items extracted.</td></tr>`}
+                      ${lineItemsHtml || `<tr><td colspan="7" class="py-3 text-center text-slate-400">No line items extracted. Click "+ Add Line Item" to add manually.</td></tr>`}
                     </tbody>
                   </table>
                 </div>
@@ -980,6 +740,8 @@
           </td>
         </tr>
       `;
+
+      return mainRow + detailRow;
     }
 
     function toggleExpand(docId) {
@@ -1011,7 +773,13 @@
 
     function addLineItem(docIdx) {
       if (!extractedDocs[docIdx].line_items) extractedDocs[docIdx].line_items = [];
-      extractedDocs[docIdx].line_items.push({ description: "", hsn_sac: "", qty: 1, unit_price: 0, taxable_value: 0 });
+      extractedDocs[docIdx].line_items.push({
+        description: "",
+        hsn_sac: "",
+        qty: 1,
+        unit_price: 0,
+        taxable_value: 0,
+      });
       renderAll();
     }
 
@@ -1024,7 +792,7 @@
       clearTimeout(revalidateTimers[idx]);
       revalidateTimers[idx] = setTimeout(async () => {
         try {
-          const res = await apiFetch("/api/revalidate", {
+          const res = await fetch("/api/revalidate", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify(extractedDocs[idx]),
@@ -1033,11 +801,11 @@
             extractedDocs[idx] = await res.json();
             renderAll();
           }
-        } catch {}
+        } catch (err) {
+          console.error("Revalidate failed", err);
+        }
       }, 150);
     }
-
-    // ---------------- Exports ----------------
 
     async function exportFile(format) {
       if (!extractedDocs.length) return;
@@ -1048,7 +816,7 @@
       };
       const cfg = endpointMap[format];
       try {
-        const res = await apiFetch(cfg.url, {
+        const res = await fetch(cfg.url, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ documents: extractedDocs, include_line_items: true }),
@@ -1057,7 +825,6 @@
           const err = await res.json();
           throw new Error(err.detail || "Export failed");
         }
-        const autoDeleted = res.headers.get("X-Auto-Deleted") === "true";
         const blob = await res.blob();
         const url = URL.createObjectURL(blob);
         const a = document.createElement("a");
@@ -1067,125 +834,91 @@
         a.click();
         a.remove();
         URL.revokeObjectURL(url);
-        if (autoDeleted) {
-          extractedDocs = [];
-          expandedDocIds.clear();
-          renderAll();
-          showBanner(`Exported ${cfg.filename} and auto-deleted all invoices from RAM.`, "success");
-        }
       } catch (err) {
-        if (err.message !== "Unauthorized") showBanner(err.message, "error");
+        showBanner(err.message, "error");
       }
     }
 
-    // ---------------- Zoho Books Integration Modal ----------------
-
-    function openZohoModal() {
-      document.getElementById("zohoResultsBox").classList.add("hidden");
-      document.getElementById("zohoResultsBox").innerHTML = "";
-      document.getElementById("zohoModal").classList.remove("hidden");
+    // ---------------- Admin Access Code Manager ----------------
+    function openAdminModal() {
+      document.getElementById("adminModal").classList.remove("hidden");
     }
-
-    function closeZohoModal() {
-      document.getElementById("zohoModal").classList.add("hidden");
+    function closeAdminModal() {
+      document.getElementById("adminModal").classList.add("hidden");
     }
-
-    async function saveZohoConfig() {
-      const payload = {
-        org_id: document.getElementById("zohoOrgId").value.trim(),
-        api_domain: document.getElementById("zohoDomain").value,
-        access_token: document.getElementById("zohoAccessToken").value.trim(),
-        refresh_token: document.getElementById("zohoRefreshToken").value.trim(),
-        client_id: document.getElementById("zohoClientId").value.trim(),
-        client_secret: document.getElementById("zohoClientSecret").value.trim(),
-        default_account_id: document.getElementById("zohoAccountId").value.trim(),
-        intra_tax_id: document.getElementById("zohoIntraTaxId").value.trim(),
-        inter_tax_id: document.getElementById("zohoInterTaxId").value.trim(),
+    function adminHeaders() {
+      return {
+        "Content-Type": "application/json",
+        "X-Admin-Secret": document.getElementById("adminSecretInput").value.trim(),
       };
-      try {
-        const res = await apiFetch("/api/zoho/config", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload),
-        });
-        if (!res.ok) throw new Error("Failed to save Zoho Books configuration.");
-        applySessionInfo(await res.json());
-        document.getElementById("zohoAccessToken").value = "";
-        document.getElementById("zohoRefreshToken").value = "";
-        document.getElementById("zohoClientSecret").value = "";
-      } catch (err) {
-        if (err.message !== "Unauthorized") showBanner(err.message, "error");
-      }
     }
-
-    async function clearZohoConfig() {
+    async function loadAdminCodes() {
+      const errEl = document.getElementById("adminError");
+      errEl.classList.add("hidden");
       try {
-        const res = await apiFetch("/api/zoho/clear-config", { method: "POST" });
-        if (res.ok) applySessionInfo(await res.json());
-      } catch {}
-    }
-
-    async function pushToZoho(dryRun) {
-      if (!extractedDocs.length) return;
-      const box = document.getElementById("zohoResultsBox");
-      box.classList.remove("hidden");
-      box.innerHTML = `<div class="p-3 rounded-lg bg-slate-100 text-slate-700">${dryRun ? "Generating Zoho Books payload preview..." : "Pushing invoices to Zoho Books India API..."}</div>`;
-
-      try {
-        const res = await apiFetch("/api/zoho/push", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            documents: extractedDocs,
-            dry_run: dryRun,
-            auto_delete_after_push: document.getElementById("zohoAutoWipe").checked,
-          }),
-        });
+        const res = await fetch("/api/admin/codes", { headers: adminHeaders() });
         const data = await res.json();
-        if (!res.ok) throw new Error(data.detail || "Zoho push failed.");
-
-        const rowsHtml = data.results.map((r) => {
-          const badge =
-            r.status === "pushed"
-              ? "bg-emerald-100 text-emerald-800"
-              : r.status === "dry_run"
-              ? "bg-sky-100 text-sky-800"
-              : "bg-red-100 text-red-800";
-          const preview = r.payload_preview && Object.keys(r.payload_preview).length
-            ? `<details class="mt-2">
-                <summary class="cursor-pointer text-[11px] text-indigo-600 font-medium">View Zoho /bills JSON Payload</summary>
-                <pre class="mt-1 p-2 rounded bg-slate-900 text-slate-100 text-[10px] overflow-x-auto max-h-48">${escapeHtml(JSON.stringify(r.payload_preview, null, 2))}</pre>
-              </details>`
-            : "";
-          return `<div class="p-3 rounded-lg border border-slate-200 bg-white">
-            <div class="flex items-center justify-between gap-2">
-              <div class="font-semibold text-slate-900">${escapeHtml(r.invoice_number)} · <span class="font-normal text-slate-600">${escapeHtml(r.supplier_name)}</span></div>
-              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${badge}">${escapeHtml(r.status)}</span>
-            </div>
-            <p class="text-[11px] text-slate-600 mt-1">${escapeHtml(r.message)}${r.zoho_bill_id ? ` (Bill ID: ${escapeHtml(r.zoho_bill_id)})` : ""}</p>
-            ${preview}
-          </div>`;
-        }).join("");
-
-        box.innerHTML = `<div class="text-xs font-semibold text-slate-700">
-          Summary: ${data.pushed_count} pushed · ${data.dry_run_count} dry-run · ${data.failed_count} failed
-          ${data.wiped_from_ram ? " · <span class='text-emerald-700'>RAM auto-deleted!</span>" : ""}
-        </div>${rowsHtml}`;
-
-        if (data.wiped_from_ram) {
-          extractedDocs = [];
-          expandedDocIds.clear();
-          renderAll();
-        }
+        if (!res.ok) throw new Error(data.detail || "Unauthorized");
+        document.getElementById("adminPanel").classList.remove("hidden");
+        renderAdminCodes(data.codes || []);
       } catch (err) {
-        if (err.message !== "Unauthorized") {
-          box.innerHTML = `<div class="p-3 rounded-lg bg-red-50 border border-red-200 text-red-800">${escapeHtml(err.message)}</div>`;
-        }
+        errEl.textContent = err.message;
+        errEl.classList.remove("hidden");
       }
     }
-
-    // Boot
-    checkExistingSession();
+    function renderAdminCodes(codes) {
+      const tbody = document.getElementById("adminCodesBody");
+      tbody.innerHTML = codes.map((c) => {
+        const badge = c.status === "active"
+          ? "bg-emerald-100 text-emerald-800"
+          : c.status === "used"
+          ? "bg-amber-100 text-amber-800"
+          : "bg-red-100 text-red-800";
+        const toggleStatus = c.status === "revoked" ? "active" : "revoked";
+        const toggleLabel = c.status === "revoked" ? "Reactivate" : "Revoke";
+        return `<tr>
+          <td class="py-2 px-3 font-mono font-bold text-slate-900">${escapeHtml(c.code)}</td>
+          <td class="py-2 px-3">${escapeHtml(c.client_name || "-")}</td>
+          <td class="py-2 px-3 uppercase font-semibold">${escapeHtml(c.plan)}</td>
+          <td class="py-2 px-3"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${badge}">${escapeHtml(c.status)}</span></td>
+          <td class="py-2 px-3 text-right font-mono">${c.pdfs_used}${c.max_pdfs ? ` / ${c.max_pdfs}` : ""}</td>
+          <td class="py-2 px-3 font-mono">${escapeHtml(c.expires_at || "Never")}</td>
+          <td class="py-2 px-3 text-right space-x-2">
+            <button type="button" onclick="toggleAdminCode('${escapeHtml(c.code)}', '${toggleStatus}')" class="text-indigo-600 hover:underline cursor-pointer">${toggleLabel}</button>
+            <button type="button" onclick="deleteAdminCode('${escapeHtml(c.code)}')" class="text-red-600 hover:underline cursor-pointer">Delete</button>
+          </td>
+        </tr>`;
+      }).join("");
+    }
+    async function createAdminCode() {
+      const payload = {
+        client_name: document.getElementById("newClientName").value.trim(),
+        plan: document.getElementById("newPlan").value,
+        code: document.getElementById("newCode").value.trim() || null,
+        expires_at: document.getElementById("newExpires").value || null,
+      };
+      const res = await fetch("/api/admin/codes", { method: "POST", headers: adminHeaders(), body: JSON.stringify(payload) });
+      if (res.ok) {
+        document.getElementById("newClientName").value = "";
+        document.getElementById("newCode").value = "";
+        loadAdminCodes();
+      } else {
+        const d = await res.json();
+        alert(d.detail || "Failed to create code");
+      }
+    }
+    async function toggleAdminCode(code, newStatus) {
+      await fetch(`/api/admin/codes/${encodeURIComponent(code)}`, {
+        method: "PATCH",
+        headers: adminHeaders(),
+        body: JSON.stringify({ status: newStatus }),
+      });
+      loadAdminCodes();
+    }
+    async function deleteAdminCode(code) {
+      await fetch(`/api/admin/codes/${encodeURIComponent(code)}`, { method: "DELETE", headers: adminHeaders() });
+      loadAdminCodes();
+    }
   </script>
 </body>
 </html>

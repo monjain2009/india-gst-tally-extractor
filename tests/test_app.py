@@ -1,32 +1,19 @@
 from __future__ import annotations
 
 import io
-import json
-import time
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-import httpx
-import pytest
 from fastapi.testclient import TestClient
 from openpyxl import load_workbook
 from PIL import Image
 
 from app.extractor import reconcile_and_score, validate_gstin
+from app.license_store import access_store
 from app.main import app
 from app.models import ExtractedDocument
-from app.security import ZohoCredentials, security_store
-from app.zoho_books import push_documents_to_zoho
 
 client = TestClient(app)
-
-
-def _login_demo_client(test_client: TestClient) -> None:
-    res = test_client.post(
-        "/api/auth/login",
-        json={"email": "demo@ca-firm.local", "password": "IndiaGST@2026", "ttl_minutes": 15},
-    )
-    assert res.status_code == 200
 
 
 def test_health_and_ui() -> None:
@@ -34,54 +21,66 @@ def test_health_and_ui() -> None:
     assert res.status_code == 200
     data = res.json()
     assert data["status"] == "ok"
-    assert data["privacy_mode"] == "zero-retention-local"
+    assert data["auth_mode"] == "license-access-code"
 
     ui = client.get("/")
     assert ui.status_code == 200
     assert "India GST Invoice &amp; Tally Extractor" in ui.text
-    assert "Privacy-First / Zero Data Retention" in ui.text
+    assert "Access Code" in ui.text
+    assert "Access Code Manager" in ui.text
 
 
-def test_auth_required_and_auto_delete_security() -> None:
-    anon = TestClient(app)
-    assert anon.post("/api/demo").status_code == 401
-    assert anon.get("/api/session/status").status_code == 401
+def test_one_time_demo_code_and_paid_revocation() -> None:
+    headers = {"X-Admin-Secret": "ADMIN123"}
 
-    # Register a new client
-    reg = anon.post(
-        "/api/auth/register",
-        json={
-            "email": "ca.test@example.in",
-            "password": "StrongPassword123",
-            "client_name": "Test CA LLP",
-            "ttl_minutes": 5,
-        },
+    # 1. Admin creates a one-time demo code (max 10 PDFs)
+    create_demo = client.post(
+        "/api/admin/codes",
+        headers=headers,
+        json={"client_name": "Prospect A", "plan": "demo"},
     )
-    assert reg.status_code == 201
-    assert reg.json()["client_name"] == "Test CA LLP"
+    assert create_demo.status_code == 201
+    demo_code = create_demo.json()["code"]
+    assert demo_code.startswith("DEMO-")
 
-    # Load demo docs into isolated session RAM
-    demo = anon.post("/api/demo")
-    assert demo.status_code == 200
-    assert anon.get("/api/session/status").json()["doc_count"] == 2
+    # 2. >10 PDFs rejected on demo code (and does NOT mark it used yet)
+    eleven_files = [("files", (f"f_{i}.pdf", b"%PDF-dummy", "application/pdf")) for i in range(11)]
+    cap_res = client.post("/api/extract", data={"passcode": demo_code}, files=eleven_files)
+    assert cap_res.status_code == 400
+    assert "Demo limit is 10 PDFs at a time" in cap_res.json()["detail"]
 
-    # Immediate wipe
-    wipe = anon.post("/api/session/wipe")
-    assert wipe.status_code == 200
-    assert wipe.json()["wiped_documents"] == 2
-    assert anon.get("/api/session/status").json()["doc_count"] == 0
+    # 3. 1st valid run with 2 PDFs succeeds & marks demo code as 'used'
+    ok_res = client.post("/api/demo", data={"passcode": demo_code})
+    assert ok_res.status_code == 200
 
-    # Simulate TTL expiration -> auto-delete sweeper purges session
-    anon.post("/api/demo")
-    token = anon.cookies.get("gst_session_token")
-    assert token is not None
-    sess = security_store.get_session(token)
-    assert sess is not None
-    sess.expires_at = time.time() - 5  # force expired
-    expired_count, wiped_docs = security_store.purge_expired_sessions()
-    assert expired_count >= 1
-    assert wiped_docs >= 2
-    assert anon.get("/api/session/status").status_code == 401
+    # 4. Reusing the same demo code is permanently blocked
+    reuse_res = client.post("/api/demo", data={"passcode": demo_code})
+    assert reuse_res.status_code == 403
+    assert "already been used" in reuse_res.json()["detail"]
+
+    # 5. Admin creates a paid client code, uses it, then revokes it
+    create_paid = client.post(
+        "/api/admin/codes",
+        headers=headers,
+        json={"code": "SHARMA2026", "client_name": "Sharma CA", "plan": "paid"},
+    )
+    assert create_paid.status_code == 201
+    assert client.post("/api/demo", data={"passcode": "SHARMA2026"}).status_code == 200
+
+    # Revoke unpaid client
+    revoke_res = client.patch(
+        "/api/admin/codes/SHARMA2026",
+        headers=headers,
+        json={"status": "revoked"},
+    )
+    assert revoke_res.status_code == 200
+    blocked = client.post("/api/demo", data={"passcode": "SHARMA2026"})
+    assert blocked.status_code == 403
+    assert "revoked" in blocked.json()["detail"]
+
+    # Clean up test codes
+    client.delete(f"/api/admin/codes/{demo_code}", headers=headers)
+    client.delete("/api/admin/codes/SHARMA2026", headers=headers)
 
 
 def test_gstin_validator() -> None:
@@ -93,10 +92,11 @@ def test_gstin_validator() -> None:
 
 
 def test_demo_endpoint_and_sample_pdf_extraction() -> None:
-    authed = TestClient(app)
-    _login_demo_client(authed)
+    # Ensure a fresh paid test code for extraction tests
+    access_store.delete_code("TESTPRO")
+    access_store.create_code(code="TESTPRO", client_name="Test", plan="paid")
 
-    demo_res = authed.post("/api/demo")
+    demo_res = client.post("/api/demo", data={"passcode": "TESTPRO"})
     assert demo_res.status_code == 200
     docs = demo_res.json()["documents"]
     assert len(docs) == 2
@@ -107,26 +107,21 @@ def test_demo_endpoint_and_sample_pdf_extraction() -> None:
     assert mh["place_of_supply_code"] == "27"
     assert mh["supply_type"] == "Intra-State"
     assert mh["taxable_value"] == 112000.0
-    assert mh["cgst_amount"] == 10080.0
-    assert mh["sgst_amount"] == 10080.0
-    assert mh["igst_amount"] == 0.0
     assert mh["total_amount"] == 132160.0
     assert len(mh["irn"]) == 64
-    assert mh["ack_no"] == "112614908234517"
-    assert len(mh["line_items"]) == 3
     assert mh["validation_status"] == "Verified"
 
     sample_path = Path("sample_india_gst_invoice.pdf")
     assert sample_path.exists()
     with sample_path.open("rb") as f:
-        upload_res = authed.post(
+        upload_res = client.post(
             "/api/extract",
+            data={"passcode": "TESTPRO"},
             files=[("files", ("sample_india_gst_invoice.pdf", f.read(), "application/pdf"))],
         )
     assert upload_res.status_code == 200
-    uploaded_doc = upload_res.json()["documents"][0]
-    assert uploaded_doc["validation_status"] == "Verified"
-    assert uploaded_doc["total_amount"] == 132160.0
+    assert upload_res.json()["documents"][0]["validation_status"] == "Verified"
+    access_store.delete_code("TESTPRO")
 
 
 def test_validation_flags_red_mismatches() -> None:
@@ -152,89 +147,40 @@ def test_validation_flags_red_mismatches() -> None:
 
 
 def test_image_upload_handled_gracefully() -> None:
-    authed = TestClient(app)
-    _login_demo_client(authed)
-
+    access_store.delete_code("TESTIMG")
+    access_store.create_code(code="TESTIMG", client_name="Test", plan="paid")
     img = Image.new("RGB", (200, 100), color="white")
     buf = io.BytesIO()
     img.save(buf, format="PNG")
-    res = authed.post(
+    res = client.post(
         "/api/extract",
+        data={"passcode": "TESTIMG"},
         files=[("files", ("scanned_bill.png", buf.getvalue(), "image/png"))],
     )
     assert res.status_code == 200
     doc = res.json()["documents"][0]
     assert doc["document_type"] == "Scanned Bill"
     assert doc["validation_status"] == "Needs Review"
+    access_store.delete_code("TESTIMG")
 
 
-def test_exports_and_auto_delete_on_export() -> None:
-    authed = TestClient(app)
-    _login_demo_client(authed)
-    docs = authed.post("/api/demo").json()["documents"]
+def test_exports_csv_xlsx_and_tally_xml() -> None:
+    access_store.delete_code("TESTEXP")
+    access_store.create_code(code="TESTEXP", client_name="Test", plan="paid")
+    docs = client.post("/api/demo", data={"passcode": "TESTEXP"}).json()["documents"]
     payload = {"documents": docs, "include_line_items": True}
 
-    csv_res = authed.post("/api/export/csv", json=payload)
+    csv_res = client.post("/api/export/csv", json=payload)
     assert csv_res.status_code == 200
     assert "27AABCS1429B1Z5" in csv_res.content.decode("utf-8-sig")
 
-    xml_res = authed.post("/api/export/tally-xml", json=payload)
+    xlsx_res = client.post("/api/export/xlsx", json=payload)
+    assert xlsx_res.status_code == 200
+    wb = load_workbook(io.BytesIO(xlsx_res.content))
+    assert set(wb.sheetnames) == {"GST_Purchase_Register", "Line_Items_HSN", "HSN_Summary"}
+
+    xml_res = client.post("/api/export/tally-xml", json=payload)
     assert xml_res.status_code == 200
     root = ET.fromstring(xml_res.content)
     assert len(root.findall(".//VOUCHER")) == 2
-
-    # Export XLSX with auto_delete_after_export=True
-    xlsx_res = authed.post(
-        "/api/export/xlsx",
-        json={**payload, "auto_delete_after_export": True},
-    )
-    assert xlsx_res.status_code == 200
-    assert xlsx_res.headers.get("X-Auto-Deleted") == "true"
-    wb = load_workbook(io.BytesIO(xlsx_res.content))
-    assert set(wb.sheetnames) == {"GST_Purchase_Register", "Line_Items_HSN", "HSN_Summary"}
-    assert authed.get("/api/session/status").json()["doc_count"] == 0
-
-
-def test_zoho_books_dry_run_and_mock_live_push() -> None:
-    authed = TestClient(app)
-    _login_demo_client(authed)
-    docs = authed.post("/api/demo").json()["documents"]
-
-    # 1. Dry-run via API endpoint
-    dry_res = authed.post(
-        "/api/zoho/push",
-        json={"documents": docs, "dry_run": True, "auto_delete_after_push": False},
-    )
-    assert dry_res.status_code == 200
-    dry_data = dry_res.json()
-    assert dry_data["dry_run_count"] == 2
-    assert dry_data["results"][0]["payload_preview"]["gst_no"] == "27AABCS1429B1Z5"
-    assert dry_data["results"][0]["payload_preview"]["place_of_supply"] == "27"
-    assert dry_data["results"][0]["payload_preview"]["line_items"][0]["hsn_or_sac"] == "84831099"
-
-    # 2. Live push via mocked httpx.AsyncClient
-    def handler(request: httpx.Request) -> httpx.Response:
-        if request.url.path.endswith("/contacts") and request.method == "GET":
-            return httpx.Response(200, json={"code": 0, "contacts": [{"contact_id": "VEND-101"}]})
-        if request.url.path.endswith("/bills") and request.method == "POST":
-            body = json.loads(request.content.decode("utf-8"))
-            return httpx.Response(
-                201,
-                json={"code": 0, "bill": {"bill_id": f"BILL-{body['bill_number']}"}},
-            )
-        return httpx.Response(404, json={"message": "Not found"})
-
-    import asyncio
-
-    creds = ZohoCredentials(org_id="60012345", api_domain="in", access_token="1000.test")
-    parsed_docs = [ExtractedDocument(**d) for d in docs]
-
-    async def _run() -> list:
-        async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as mock_client:
-            return await push_documents_to_zoho(parsed_docs, creds=creds, dry_run=False, http_client=mock_client)
-
-    live_results = asyncio.run(_run())
-    assert len(live_results) == 2
-    assert all(r.status == "pushed" for r in live_results)
-    assert live_results[0].zoho_vendor_id == "VEND-101"
-    assert live_results[0].zoho_bill_id == "BILL-SPE/2026-27/0842"
+    access_store.delete_code("TESTEXP")

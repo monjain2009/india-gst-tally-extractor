@@ -12,6 +12,12 @@ __pycache__/
 .coverage
 htmlcov/
 
+# Local SQLite License DB & SSL certs
+*.db
+*.db-wal
+*.db-shm
+certs/
+
 # IDE / OS
 .vscode/
 .idea/
