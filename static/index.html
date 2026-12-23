@@ -419,23 +419,68 @@
       }
     });
 
+    async function sha256Hex(file) {
+      if (!window.crypto?.subtle) return "";
+      const buf = await file.arrayBuffer();
+      const hashBuf = await crypto.subtle.digest("SHA-256", buf);
+      return Array.from(new Uint8Array(hashBuf))
+        .map((b) => b.toString(16).padStart(2, "0"))
+        .join("");
+    }
+
     async function uploadFiles(fileList) {
       const passcode = getPasscode();
       if (!passcode) {
         showBanner("Please enter an Access Code.", "error");
         return;
       }
+      if (!fileList || fileList.length < 1) {
+        showBanner("Please attach at least 1 PDF or scanned bill.", "error");
+        return;
+      }
+
+      // Filter out files already extracted in the current table before hitting server/quota
+      const existingHashes = new Set(extractedDocs.map((d) => d.file_hash).filter(Boolean));
+      const filesToSend = [];
+      const seenBatchHashes = new Set();
+      let preSkipped = 0;
+
+      for (const f of fileList) {
+        const fhash = await sha256Hex(f);
+        if (fhash && (existingHashes.has(fhash) || seenBatchHashes.has(fhash))) {
+          preSkipped += 1;
+          continue;
+        }
+        if (fhash) seenBatchHashes.add(fhash);
+        filesToSend.push(f);
+      }
+
+      if (filesToSend.length === 0) {
+        showBanner(`Skipped ${preSkipped} duplicate PDF(s) — already in the table.`, "info");
+        return;
+      }
+
+      if (passcode.toUpperCase().startsWith("DEMO") && filesToSend.length > 10) {
+        showBanner("Demo limit is 10 PDFs at a time. Upgrade for higher batch limits.", "upgrade");
+        return;
+      }
 
       const formData = new FormData();
       formData.append("passcode", passcode);
-      for (const f of fileList) {
+      for (const f of filesToSend) {
         formData.append("files", f);
       }
 
-      showBanner(`Processing ${fileList.length} file(s)...`, "info");
+      showBanner(`Processing ${filesToSend.length} file(s)...`, "info");
       try {
         const res = await fetch("/api/extract", { method: "POST", body: formData });
-        const data = await res.json();
+        const rawText = await res.text();
+        let data = {};
+        try {
+          data = JSON.parse(rawText);
+        } catch {
+          throw new Error(`Server returned HTTP ${res.status}. Please retry or upload smaller batches.`);
+        }
         if (!res.ok) {
           showBanner(data.detail || "Extraction failed", res.status === 403 || res.status === 400 ? "upgrade" : "error");
           return;
@@ -448,7 +493,7 @@
         );
 
         const added = [];
-        let skippedCount = 0;
+        let skippedCount = preSkipped;
         for (const d of data.documents) {
           const invKey = d.supplier_gstin && d.invoice_number ? `${d.supplier_gstin}|${d.invoice_number}` : "";
           if ((d.file_hash && existingHashes.has(d.file_hash)) || (invKey && existingInvKeys.has(invKey))) {
@@ -466,12 +511,13 @@
         });
         renderAll();
 
+        const quotaSuffix = data.quota_limit ? ` (Demo quota: ${data.pdfs_processed}/${data.quota_limit} used)` : "";
         if (added.length === 0 && skippedCount > 0) {
           showBanner(`Skipped ${skippedCount} duplicate PDF(s) — already in the table.`, "info");
         } else if (skippedCount > 0) {
-          showBanner(`Extracted ${added.length} new document(s) in ${data.processing_ms} ms. Skipped ${skippedCount} duplicate(s).`, "success");
+          showBanner(`Extracted ${added.length} new document(s) in ${data.processing_ms} ms. Skipped ${skippedCount} duplicate(s).${quotaSuffix}`, "success");
         } else {
-          showBanner(`Extracted ${added.length} document(s) in ${data.processing_ms} ms.`, "success");
+          showBanner(`Extracted ${added.length} document(s) in ${data.processing_ms} ms.${quotaSuffix}`, "success");
         }
       } catch (err) {
         showBanner(err.message, "error");

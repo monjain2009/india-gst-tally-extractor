@@ -157,6 +157,40 @@ class AccessCodeStore:
             self._conn.commit()
             return cur.rowcount > 0
 
+    def validate_only(self, raw_code: str) -> dict:
+        """Check that a code exists, is active, and is not expired without consuming PDF quota."""
+        clean = (raw_code or "").strip().upper()
+        if not clean:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Invalid access code. Please contact us.",
+            )
+        with self._lock:
+            record = self.get_code(clean)
+            if not record:
+                raise HTTPException(
+                    status_code=status.HTTP_401_UNAUTHORIZED,
+                    detail="Invalid access code. Please contact us.",
+                )
+            if record["status"] == "revoked":
+                raise HTTPException(
+                    status_code=status.HTTP_403_FORBIDDEN,
+                    detail="Access code has been revoked. Please renew your plan or contact us.",
+                )
+            if record["status"] == "used":
+                raise HTTPException(
+                    status_code=status.HTTP_403_FORBIDDEN,
+                    detail="This one-time demo access code has already been used. Upgrade to a paid plan to continue.",
+                )
+            if record["expires_at"]:
+                today_iso = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+                if today_iso > record["expires_at"]:
+                    raise HTTPException(
+                        status_code=status.HTTP_403_FORBIDDEN,
+                        detail=f"Access code expired on {record['expires_at']}. Please renew your subscription.",
+                    )
+            return record
+
     def validate_and_consume(self, raw_code: str, num_files: int) -> dict:
         """
         Validate an access code and atomically record PDF usage.

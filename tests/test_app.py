@@ -49,13 +49,15 @@ def test_one_time_demo_code_and_paid_revocation() -> None:
     assert cap_res.status_code == 400
     assert "Demo limit is 10 PDFs total" in cap_res.json()["detail"]
 
-    # 3. Consume all 10 PDFs across multiple batches (5 calls x 2 PDFs = 10)
-    for _ in range(5):
-        ok_res = client.post("/api/demo", data={"passcode": demo_code})
-        assert ok_res.status_code == 200
+    # 3. Consume all 10 distinct PDFs across 2 batches (5 + 5 = 10)
+    five_files_a = [("files", (f"a_{i}.pdf", f"%PDF-a-{i}".encode(), "application/pdf")) for i in range(5)]
+    five_files_b = [("files", (f"b_{i}.pdf", f"%PDF-b-{i}".encode(), "application/pdf")) for i in range(5)]
+    assert client.post("/api/extract", data={"passcode": demo_code}, files=five_files_a).status_code == 200
+    assert client.post("/api/extract", data={"passcode": demo_code}, files=five_files_b).status_code == 200
 
     # 4. 11th PDF on the same demo code is permanently blocked ('used')
-    reuse_res = client.post("/api/demo", data={"passcode": demo_code})
+    one_more = [("files", ("extra.pdf", b"%PDF-extra", "application/pdf"))]
+    reuse_res = client.post("/api/extract", data={"passcode": demo_code}, files=one_more)
     assert reuse_res.status_code == 403
     assert "already been used" in reuse_res.json()["detail"]
 

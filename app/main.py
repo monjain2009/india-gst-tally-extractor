@@ -118,15 +118,27 @@ async def extract_documents(
         seen_hashes.add(fhash)
         in_memory_files.append((filename, content))
 
-    access_store.validate_and_consume(passcode, len(in_memory_files))
-    return extract_batch(in_memory_files)
+    record = access_store.validate_and_consume(passcode, len(in_memory_files))
+    batch = extract_batch(in_memory_files)
+    batch.pdfs_processed = int(record["pdfs_used"])
+    limit = record["max_pdfs"] or 10
+    batch.quota_limit = limit
+    batch.pdfs_remaining = max(0, limit - batch.pdfs_processed) if record["plan"] == "demo" else 999999
+    batch.quota_exceeded = record["status"] == "used"
+    return batch
 
 
 @app.post("/api/demo", response_model=BatchExtractionResponse)
 async def load_demo_samples(passcode: str = Form("DEMO123")) -> BatchExtractionResponse:
-    demo_files = get_demo_pdfs()
-    access_store.validate_and_consume(passcode, len(demo_files))
-    return extract_batch(demo_files)
+    """Preview built-in sample invoices without consuming the client's 10-PDF upload quota."""
+    record = access_store.validate_only(passcode)
+    batch = extract_batch(get_demo_pdfs())
+    batch.pdfs_processed = int(record["pdfs_used"])
+    limit = record["max_pdfs"] or 10
+    batch.quota_limit = limit
+    batch.pdfs_remaining = max(0, limit - batch.pdfs_processed) if record["plan"] == "demo" else 999999
+    batch.quota_exceeded = record["status"] == "used"
+    return batch
 
 
 @app.get("/api/demo-pdf/{sample_key}")
