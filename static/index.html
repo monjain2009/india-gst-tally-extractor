@@ -99,8 +99,8 @@
             <input
               id="passcodeInput"
               type="text"
-              value=""
-              autocomplete="off"
+              autocomplete="new-password"
+              name="gst_access_code_field"
               placeholder="Enter your Access Code"
               oninput="lockUploadZone()"
               onkeydown="if (event.key === 'Enter') { event.preventDefault(); verifyAccessCode(); }"
@@ -1141,6 +1141,12 @@
       await fetch(`/api/admin/codes/${encodeURIComponent(code)}`, { method: "DELETE", headers: adminHeaders() });
       loadAdminCodes();
     }
+
+    // Ensure Access Code input is always empty on fresh load / browser back-forward restore
+    window.addEventListener("pageshow", () => {
+      document.getElementById("passcodeInput").value = "";
+      lockUploadZone();
+    });
   </script>
 </body>
 </html>
