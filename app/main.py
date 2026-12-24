@@ -40,6 +40,7 @@ class CreateAccessCodeRequest(BaseModel):
     plan: PlanType = "demo"
     max_pdfs: int | None = None
     expires_at: str | None = None
+    allowed_buyer_gstins: str = ""
 
 
 class UpdateAccessCodeRequest(BaseModel):
@@ -47,6 +48,8 @@ class UpdateAccessCodeRequest(BaseModel):
     client_name: str | None = None
     max_pdfs: int | None = None
     expires_at: str | None = None
+    allowed_buyer_gstins: str | None = None
+    reset_usage: bool = False
 
 
 def require_admin(x_admin_secret: str = Header(default="")) -> None:
@@ -118,13 +121,20 @@ async def extract_documents(
         seen_hashes.add(fhash)
         in_memory_files.append((filename, content))
 
-    record = access_store.validate_and_consume(passcode, len(in_memory_files))
+    # 1. Verify code & remaining quota before parsing PDFs
+    pre_record = access_store.check_quota_available(passcode, len(in_memory_files))
+
+    # 2. Extract in RAM and enforce Buyer GSTIN lock (if configured for this code)
     batch = extract_batch(in_memory_files)
+    access_store.validate_buyer_gstins(pre_record, [d.buyer_gstin for d in batch.documents])
+
+    # 3. Record usage atomically only after Buyer GSTIN check succeeds
+    record = access_store.validate_and_consume(passcode, len(in_memory_files))
     batch.pdfs_processed = int(record["pdfs_used"])
-    limit = record["max_pdfs"] or 10
+    limit = record["max_pdfs"] or (10 if record["plan"] == "demo" else 0)
     batch.quota_limit = limit
-    batch.pdfs_remaining = max(0, limit - batch.pdfs_processed) if record["plan"] == "demo" else 999999
-    batch.quota_exceeded = record["status"] == "used"
+    batch.pdfs_remaining = max(0, limit - batch.pdfs_processed) if limit > 0 else 999999
+    batch.quota_exceeded = record["status"] == "used" or (limit > 0 and batch.pdfs_processed >= limit)
     return batch
 
 
@@ -257,6 +267,7 @@ async def admin_create_code(payload: CreateAccessCodeRequest) -> dict:
             plan=payload.plan,
             max_pdfs=payload.max_pdfs,
             expires_at=payload.expires_at,
+            allowed_buyer_gstins=payload.allowed_buyer_gstins,
         )
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
@@ -270,6 +281,8 @@ async def admin_update_code(code: str, payload: UpdateAccessCodeRequest) -> dict
         client_name=payload.client_name,
         max_pdfs=payload.max_pdfs,
         expires_at=payload.expires_at,
+        allowed_buyer_gstins=payload.allowed_buyer_gstins,
+        reset_usage=payload.reset_usage,
     )
     if not updated:
         raise HTTPException(status_code=404, detail="Access code not found.")

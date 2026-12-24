@@ -86,6 +86,78 @@ def test_one_time_demo_code_and_paid_revocation() -> None:
     client.delete("/api/admin/codes/SHARMA2026", headers=headers)
 
 
+def test_buyer_gstin_lock_and_monthly_quota() -> None:
+    headers = {"X-Admin-Secret": "ADMIN123"}
+    code = "LOCKED-MH"
+    client.delete(f"/api/admin/codes/{code}", headers=headers)
+
+    # Create a paid code locked to Buyer GSTIN 27AADCB2230M1Z2 with max 1 PDF/month
+    res = client.post(
+        "/api/admin/codes",
+        headers=headers,
+        json={
+            "code": code,
+            "client_name": "Bharat Auto",
+            "plan": "paid",
+            "max_pdfs": 1,
+            "allowed_buyer_gstins": "27AADCB2230M1Z2",
+        },
+    )
+    assert res.status_code == 201
+    assert res.json()["allowed_buyer_gstins"] == "27AADCB2230M1Z2"
+    assert res.json()["usage_period"] != ""
+
+    # 1. Mismatched Buyer GSTIN (sample 04 has Buyer GSTIN 29AAAFB1190H1Z4) is rejected without consuming quota
+    wrong_pdf = Path("sample_invoices_10/04_TN_to_KA_Inter_Textiles.pdf").read_bytes()
+    blocked_gstin = client.post(
+        "/api/extract",
+        data={"passcode": code},
+        files=[("files", ("wrong_buyer.pdf", wrong_pdf, "application/pdf"))],
+    )
+    assert blocked_gstin.status_code == 403
+    assert "locked to Buyer GSTIN" in blocked_gstin.json()["detail"]
+
+    # 2. Matching Buyer GSTIN (sample 01 has Buyer GSTIN 27AADCB2230M1Z2) succeeds and consumes 1/1
+    ok_pdf = Path("sample_invoices_10/01_MH_Intra_Pune_Auto.pdf").read_bytes()
+    ok_res = client.post(
+        "/api/extract",
+        data={"passcode": code},
+        files=[("files", ("ok_buyer.pdf", ok_pdf, "application/pdf"))],
+    )
+    assert ok_res.status_code == 200
+    assert ok_res.json()["pdfs_processed"] == 1
+    assert ok_res.json()["quota_limit"] == 1
+
+    # 3. Second PDF exceeds monthly quota of 1 -> rejected
+    second_pdf = Path("sample_invoices_10/02_GJ_to_MH_Inter_Polymers.pdf").read_bytes()
+    quota_res = client.post(
+        "/api/extract",
+        data={"passcode": code},
+        files=[("files", ("second.pdf", second_pdf, "application/pdf"))],
+    )
+    assert quota_res.status_code == 403
+    assert "Monthly plan quota of 1 PDFs reached" in quota_res.json()["detail"]
+
+    # 4. Admin resets quota -> succeeds again
+    reset_res = client.patch(
+        f"/api/admin/codes/{code}",
+        headers=headers,
+        json={"reset_usage": True, "status": "active"},
+    )
+    assert reset_res.status_code == 200
+    assert reset_res.json()["pdfs_used"] == 0
+    assert (
+        client.post(
+            "/api/extract",
+            data={"passcode": code},
+            files=[("files", ("second.pdf", second_pdf, "application/pdf"))],
+        ).status_code
+        == 200
+    )
+
+    client.delete(f"/api/admin/codes/{code}", headers=headers)
+
+
 def test_gstin_validator() -> None:
     assert validate_gstin("27AABCS1429B1Z5") is True
     assert validate_gstin("24AAACK8912K1Z8") is True

@@ -45,11 +45,55 @@ class AccessCodeStore:
                     pdfs_used INTEGER NOT NULL DEFAULT 0,
                     expires_at TEXT,
                     created_at TEXT NOT NULL,
-                    last_used_at TEXT
+                    last_used_at TEXT,
+                    allowed_buyer_gstins TEXT NOT NULL DEFAULT '',
+                    usage_period TEXT NOT NULL DEFAULT ''
                 )
                 """
             )
+            # In-place migration for existing SQLite databases
+            existing_cols = {
+                row["name"]
+                for row in self._conn.execute("PRAGMA table_info(access_codes)").fetchall()
+            }
+            if "allowed_buyer_gstins" not in existing_cols:
+                self._conn.execute(
+                    "ALTER TABLE access_codes ADD COLUMN allowed_buyer_gstins TEXT NOT NULL DEFAULT ''"
+                )
+            if "usage_period" not in existing_cols:
+                self._conn.execute(
+                    "ALTER TABLE access_codes ADD COLUMN usage_period TEXT NOT NULL DEFAULT ''"
+                )
             self._conn.commit()
+
+    @staticmethod
+    def _normalize_gstin_list(raw: str | None) -> str:
+        if not raw:
+            return ""
+        items = []
+        for part in raw.split(","):
+            cleaned = part.strip().upper()
+            if cleaned and cleaned not in items:
+                items.append(cleaned)
+        return ",".join(items)
+
+    @staticmethod
+    def _current_period() -> str:
+        return datetime.now(timezone.utc).strftime("%Y-%m")
+
+    def _maybe_reset_monthly_usage(self, record: dict) -> dict:
+        """Auto-reset monthly pdfs_used counter for paid codes when a new UTC month begins."""
+        if record["plan"] != "paid":
+            return record
+        current = self._current_period()
+        if record.get("usage_period") != current:
+            self._conn.execute(
+                "UPDATE access_codes SET pdfs_used = 0, usage_period = ? WHERE code = ?",
+                (current, record["code"]),
+            )
+            self._conn.commit()
+            return self.get_code(record["code"]) or record
+        return record
 
     def seed_from_env(self) -> None:
         raw = os.getenv("APP_PASSCODE", "DEMO123")
@@ -82,6 +126,7 @@ class AccessCodeStore:
         plan: PlanType = "demo",
         max_pdfs: int | None = None,
         expires_at: str | None = None,
+        allowed_buyer_gstins: str = "",
     ) -> dict:
         clean_code = (code or "").strip().upper()
         if not clean_code:
@@ -89,6 +134,8 @@ class AccessCodeStore:
             clean_code = f"{prefix}-{secrets.token_hex(3).upper()}"
         if plan == "demo" and max_pdfs is None:
             max_pdfs = 10
+        norm_gstins = self._normalize_gstin_list(allowed_buyer_gstins)
+        period = self._current_period() if plan == "paid" else ""
         now = datetime.now(timezone.utc).isoformat()
         with self._lock:
             existing = self._conn.execute(
@@ -98,10 +145,13 @@ class AccessCodeStore:
                 raise ValueError(f"Access code '{clean_code}' already exists.")
             self._conn.execute(
                 """
-                INSERT INTO access_codes (code, client_name, plan, status, max_pdfs, pdfs_used, expires_at, created_at)
-                VALUES (?, ?, ?, 'active', ?, 0, ?, ?)
+                INSERT INTO access_codes (
+                    code, client_name, plan, status, max_pdfs, pdfs_used,
+                    expires_at, created_at, allowed_buyer_gstins, usage_period
+                )
+                VALUES (?, ?, ?, 'active', ?, 0, ?, ?, ?, ?)
                 """,
-                (clean_code, client_name.strip(), plan, max_pdfs, expires_at, now),
+                (clean_code, client_name.strip(), plan, max_pdfs, expires_at, now, norm_gstins, period),
             )
             self._conn.commit()
             return self.get_code(clean_code)  # type: ignore[return-value]
@@ -129,6 +179,8 @@ class AccessCodeStore:
         expires_at: str | None = None,
         max_pdfs: int | None = None,
         client_name: str | None = None,
+        allowed_buyer_gstins: str | None = None,
+        reset_usage: bool = False,
     ) -> dict | None:
         clean = code.strip().upper()
         with self._lock:
@@ -139,13 +191,34 @@ class AccessCodeStore:
             updated_exp = expires_at if expires_at is not None else row["expires_at"]
             updated_max = max_pdfs if max_pdfs is not None else row["max_pdfs"]
             updated_name = client_name.strip() if client_name is not None else row["client_name"]
+            updated_gstins = (
+                self._normalize_gstin_list(allowed_buyer_gstins)
+                if allowed_buyer_gstins is not None
+                else row.get("allowed_buyer_gstins", "")
+            )
+            updated_used = 0 if reset_usage else int(row["pdfs_used"])
+            updated_period = (
+                self._current_period()
+                if (reset_usage and row["plan"] == "paid")
+                else row.get("usage_period", "")
+            )
             self._conn.execute(
                 """
                 UPDATE access_codes
-                SET status = ?, expires_at = ?, max_pdfs = ?, client_name = ?
+                SET status = ?, expires_at = ?, max_pdfs = ?, client_name = ?,
+                    allowed_buyer_gstins = ?, pdfs_used = ?, usage_period = ?
                 WHERE code = ?
                 """,
-                (updated_status, updated_exp, updated_max, updated_name, clean),
+                (
+                    updated_status,
+                    updated_exp,
+                    updated_max,
+                    updated_name,
+                    updated_gstins,
+                    updated_used,
+                    updated_period,
+                    clean,
+                ),
             )
             self._conn.commit()
             return self.get_code(clean)
@@ -189,85 +262,87 @@ class AccessCodeStore:
                         status_code=status.HTTP_403_FORBIDDEN,
                         detail=f"Access code expired on {record['expires_at']}. Please renew your subscription.",
                     )
-            return record
+            return self._maybe_reset_monthly_usage(record)
+
+    def check_quota_available(self, raw_code: str, num_files: int) -> dict:
+        """Check validity and remaining quota without deducting yet (used before extraction)."""
+        record = self.validate_only(raw_code)
+        plan = record["plan"]
+        max_pdfs = record["max_pdfs"]
+        pdfs_used = int(record["pdfs_used"])
+
+        if plan == "demo":
+            limit = max_pdfs or 10
+            remaining = limit - pdfs_used
+            if num_files < 1:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail="Please attach at least 1 PDF.",
+                )
+            if num_files > remaining:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail=f"Demo limit is {limit} PDFs total ({remaining} remaining). Upgrade for higher batch limits.",
+                )
+        else:
+            if max_pdfs is not None and (pdfs_used + num_files) > max_pdfs:
+                remaining = max(0, max_pdfs - pdfs_used)
+                raise HTTPException(
+                    status_code=status.HTTP_403_FORBIDDEN,
+                    detail=f"Monthly plan quota of {max_pdfs} PDFs reached ({remaining} remaining for {record.get('usage_period') or self._current_period()}). Please upgrade or renew your plan.",
+                )
+        return record
+
+    def validate_buyer_gstins(self, record: dict, buyer_gstins: list[str]) -> None:
+        """Enforce Buyer GSTIN lock when allowed_buyer_gstins is configured on the code."""
+        allowed_raw = (record.get("allowed_buyer_gstins") or "").strip()
+        if not allowed_raw:
+            return
+        allowed = {g.strip().upper() for g in allowed_raw.split(",") if g.strip()}
+        if not allowed:
+            return
+        for gstin in buyer_gstins:
+            cleaned = (gstin or "").strip().upper()
+            if cleaned and cleaned not in allowed:
+                raise HTTPException(
+                    status_code=status.HTTP_403_FORBIDDEN,
+                    detail=(
+                        f"This access code is locked to Buyer GSTIN(s): {', '.join(sorted(allowed))}. "
+                        f"Invoice belongs to '{cleaned}'. Contact us to add this GSTIN or purchase a separate license."
+                    ),
+                )
 
     def validate_and_consume(self, raw_code: str, num_files: int) -> dict:
         """
         Validate an access code and atomically record PDF usage.
-        - Demo codes: allow 1 to 10 PDFs in a single onboarding run, then mark 'used' permanently.
-        - Paid codes: allow unlimited PDFs (or up to max_pdfs if set) while active & unexpired.
+        - Demo codes: allow 1 to 10 PDFs total, then mark 'used' permanently.
+        - Paid codes: enforce optional monthly max_pdfs while active & unexpired.
         """
         clean = (raw_code or "").strip().upper()
-        if not clean:
-            raise HTTPException(
-                status_code=status.HTTP_401_UNAUTHORIZED,
-                detail="Invalid access code. Please contact us.",
-            )
-
         with self._lock:
-            record = self.get_code(clean)
-            if not record:
-                raise HTTPException(
-                    status_code=status.HTTP_401_UNAUTHORIZED,
-                    detail="Invalid access code. Please contact us.",
-                )
-
-            if record["status"] == "revoked":
-                raise HTTPException(
-                    status_code=status.HTTP_403_FORBIDDEN,
-                    detail="Access code has been revoked. Please renew your plan or contact us.",
-                )
-
-            if record["status"] == "used":
-                raise HTTPException(
-                    status_code=status.HTTP_403_FORBIDDEN,
-                    detail="This one-time demo access code has already been used. Upgrade to a paid plan to continue.",
-                )
-
-            if record["expires_at"]:
-                today_iso = datetime.now(timezone.utc).strftime("%Y-%m-%d")
-                if today_iso > record["expires_at"]:
-                    raise HTTPException(
-                        status_code=status.HTTP_403_FORBIDDEN,
-                        detail=f"Access code expired on {record['expires_at']}. Please renew your subscription.",
-                    )
-
+            record = self.check_quota_available(clean, num_files)
             plan = record["plan"]
             max_pdfs = record["max_pdfs"]
             pdfs_used = int(record["pdfs_used"])
 
             if plan == "demo":
                 limit = max_pdfs or 10
-                remaining = limit - pdfs_used
-                if num_files < 1:
-                    raise HTTPException(
-                        status_code=status.HTTP_400_BAD_REQUEST,
-                        detail="Please attach at least 1 PDF.",
-                    )
-                if num_files > remaining:
-                    raise HTTPException(
-                        status_code=status.HTTP_400_BAD_REQUEST,
-                        detail=f"Demo limit is {limit} PDFs total ({remaining} remaining). Upgrade for higher batch limits.",
-                    )
                 new_used = pdfs_used + num_files
                 new_status = "used" if new_used >= limit else "active"
+                period = ""
             else:
-                if max_pdfs is not None and (pdfs_used + num_files) > max_pdfs:
-                    raise HTTPException(
-                        status_code=status.HTTP_403_FORBIDDEN,
-                        detail=f"Plan quota of {max_pdfs} PDFs reached. Please upgrade your plan.",
-                    )
                 new_used = pdfs_used + num_files
                 new_status = "active"
+                period = record.get("usage_period") or self._current_period()
 
             now = datetime.now(timezone.utc).isoformat()
             self._conn.execute(
                 """
                 UPDATE access_codes
-                SET pdfs_used = ?, status = ?, last_used_at = ?
+                SET pdfs_used = ?, status = ?, last_used_at = ?, usage_period = ?
                 WHERE code = ?
                 """,
-                (new_used, new_status, now, clean),
+                (new_used, new_status, now, period, clean),
             )
             self._conn.commit()
             return self.get_code(clean)  # type: ignore[return-value]
