@@ -89,10 +89,29 @@ async def health_check() -> dict[str, str]:
     }
 
 
+@app.post("/api/access/verify")
+async def verify_access_code_endpoint(passcode: str = Form("")) -> dict:
+    """Validate an access code before unlocking the upload zone (does not consume quota)."""
+    record = access_store.validate_only(passcode)
+    max_pdfs = record["max_pdfs"]
+    pdfs_used = int(record["pdfs_used"])
+    remaining = max(0, max_pdfs - pdfs_used) if max_pdfs is not None else None
+    return {
+        "valid": True,
+        "code": record["code"],
+        "plan": record["plan"],
+        "status": record["status"],
+        "pdfs_used": pdfs_used,
+        "max_pdfs": max_pdfs,
+        "pdfs_remaining": remaining,
+        "expires_at": record["expires_at"],
+    }
+
+
 @app.post("/api/extract", response_model=BatchExtractionResponse)
 async def extract_documents(
     files: list[UploadFile] = File(...),
-    passcode: str = Form("DEMO123"),
+    passcode: str = Form(""),
 ) -> BatchExtractionResponse:
     if not files:
         raise HTTPException(status_code=400, detail="No files uploaded.")
@@ -139,7 +158,7 @@ async def extract_documents(
 
 
 @app.post("/api/demo", response_model=BatchExtractionResponse)
-async def load_demo_samples(passcode: str = Form("DEMO123")) -> BatchExtractionResponse:
+async def load_demo_samples(passcode: str = Form("")) -> BatchExtractionResponse:
     """Preview built-in sample invoices without consuming the client's 10-PDF upload quota."""
     record = access_store.validate_only(passcode)
     batch = extract_batch(get_demo_pdfs())

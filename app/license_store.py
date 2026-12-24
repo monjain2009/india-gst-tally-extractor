@@ -96,7 +96,9 @@ class AccessCodeStore:
         return record
 
     def seed_from_env(self) -> None:
-        raw = os.getenv("APP_PASSCODE", "DEMO123")
+        raw = os.getenv("APP_PASSCODE", "")
+        if not raw.strip():
+            return
         now = datetime.now(timezone.utc).isoformat()
         with self._lock:
             for item in raw.split(","):

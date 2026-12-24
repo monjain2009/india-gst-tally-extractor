@@ -33,6 +33,22 @@ def test_health_and_ui() -> None:
 def test_one_time_demo_code_and_paid_revocation() -> None:
     headers = {"X-Admin-Secret": "ADMIN123"}
 
+    # Verify no default DEMO123 or blank access code works unless explicitly seeded
+    assert (
+        client.post(
+            "/api/access/verify",
+            data={"passcode": ""},
+        ).status_code
+        == 401
+    )
+    assert (
+        client.post(
+            "/api/access/verify",
+            data={"passcode": "DEMO123"},
+        ).status_code
+        == 401
+    )
+
     # 1. Admin creates a one-time demo code (max 10 PDFs)
     create_demo = client.post(
         "/api/admin/codes",
@@ -42,6 +58,11 @@ def test_one_time_demo_code_and_paid_revocation() -> None:
     assert create_demo.status_code == 201
     demo_code = create_demo.json()["code"]
     assert demo_code.startswith("DEMO-")
+
+    verify_res = client.post("/api/access/verify", data={"passcode": demo_code})
+    assert verify_res.status_code == 200
+    assert verify_res.json()["valid"] is True
+    assert verify_res.json()["pdfs_remaining"] == 10
 
     # 2. >10 distinct PDFs rejected on demo code (and does NOT mark it used yet)
     eleven_files = [("files", (f"f_{i}.pdf", f"%PDF-dummy-{i}".encode(), "application/pdf")) for i in range(11)]
