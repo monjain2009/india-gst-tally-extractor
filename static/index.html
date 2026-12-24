@@ -43,12 +43,32 @@
         </div>
       </div>
 
-      <!-- Privacy Badge + Admin Button -->
-      <div class="flex items-center gap-2.5">
-        <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold">
+      <!-- Privacy Badge + Auto-Delete Timer + Wipe + Admin Button -->
+      <div class="flex flex-wrap items-center gap-2">
+        <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold">
           <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
-          Privacy-First / Zero Data Retention · 100% Local RAM Processing
+          Privacy-First / Zero Data Retention · Local RAM
         </div>
+        <button
+          id="autoDeleteBadge"
+          type="button"
+          onclick="resetAutoDeleteTimer(true)"
+          title="Click to reset the 15-minute inactivity auto-delete timer"
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-800 text-xs font-semibold tabular-nums transition cursor-pointer"
+        >
+          <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+          <span>Auto-Delete: <strong id="autoDeleteCountdown">15:00</strong></span>
+        </button>
+        <button
+          type="button"
+          onclick="wipeNow()"
+          title="Immediately clear all extracted invoices from browser memory"
+          class="inline-flex items-center px-3 py-1.5 rounded-full bg-red-50 hover:bg-red-100 border border-red-200 text-red-700 text-xs font-semibold transition cursor-pointer"
+        >
+          Wipe Now
+        </button>
         <button
           type="button"
           onclick="openAdminModal()"
@@ -571,6 +591,7 @@
           if (d.validation_status !== "Verified") expandedDocIds.add(d.id);
         });
         renderAll();
+        if (extractedDocs.length) resetAutoDeleteTimer(false);
 
         const quotaSuffix = data.quota_limit ? ` (Demo quota: ${data.pdfs_processed}/${data.quota_limit} used)` : "";
         if (added.length === 0 && skippedCount > 0) {
@@ -585,7 +606,75 @@
       }
     }
 
+    const AUTO_DELETE_SECONDS = 15 * 60;
+    let autoDeleteRemaining = AUTO_DELETE_SECONDS;
+    let autoDeleteInterval = null;
+
+    function updateAutoDeleteUI() {
+      const el = document.getElementById("autoDeleteCountdown");
+      if (!el) return;
+      const mins = String(Math.floor(autoDeleteRemaining / 60)).padStart(2, "0");
+      const secs = String(autoDeleteRemaining % 60).padStart(2, "0");
+      el.textContent = `${mins}:${secs}`;
+    }
+
+    function stopAutoDeleteTimer() {
+      if (autoDeleteInterval) {
+        clearInterval(autoDeleteInterval);
+        autoDeleteInterval = null;
+      }
+      autoDeleteRemaining = AUTO_DELETE_SECONDS;
+      updateAutoDeleteUI();
+    }
+
+    function resetAutoDeleteTimer(showToast = false) {
+      if (!extractedDocs.length) {
+        stopAutoDeleteTimer();
+        return;
+      }
+      autoDeleteRemaining = AUTO_DELETE_SECONDS;
+      updateAutoDeleteUI();
+      if (!autoDeleteInterval) {
+        autoDeleteInterval = setInterval(() => {
+          if (!extractedDocs.length) {
+            stopAutoDeleteTimer();
+            return;
+          }
+          autoDeleteRemaining -= 1;
+          updateAutoDeleteUI();
+          if (autoDeleteRemaining <= 0) {
+            const count = extractedDocs.length;
+            stopAutoDeleteTimer();
+            extractedDocs = [];
+            expandedDocIds.clear();
+            renderAll();
+            document.getElementById("passcodeInput").value = "";
+            lockUploadZone();
+            showBanner(`Auto-deleted ${count} invoice(s) from browser memory after 15 minutes of inactivity.`, "info");
+          }
+        }, 1000);
+      }
+      if (showToast) {
+        showBanner("Auto-delete timer reset to 15:00.", "info");
+      }
+    }
+
+    function wipeNow() {
+      const count = extractedDocs.length;
+      stopAutoDeleteTimer();
+      extractedDocs = [];
+      expandedDocIds.clear();
+      renderAll();
+      document.getElementById("passcodeInput").value = "";
+      lockUploadZone();
+      showBanner(
+        count ? `Wiped ${count} invoice(s) immediately from browser memory.` : "Memory is already clean.",
+        "success"
+      );
+    }
+
     function clearAll() {
+      stopAutoDeleteTimer();
       extractedDocs = [];
       expandedDocIds.clear();
       renderAll();
